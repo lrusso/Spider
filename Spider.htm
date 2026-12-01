@@ -1033,212 +1033,49 @@
       var BoardManager = (function () {
         function BoardManager() {}
 
+        // same hint logic as the original Windows Spider (spider.exe)
         BoardManager.HintReset = function () {
-          BoardManager.hintState = 0
-          BoardManager.currentObservedColumn = -1
+          BoardManager.moveListValid = false
         }
 
         BoardManager.Hint = function () {
-          if (cardsAreMoving) {
+          if (cardsAreMoving || CardUtil.checkIfSelectedCardExists()) {
             return
           }
 
-          if (BoardManager.currentObservedColumn === -1) {
-            BoardManager.currentObservedColumn = BoardManager.NUM_TABLEU_COLUMNS
+          if (!BoardManager.moveListValid) {
+            BoardManager.BuildMoveList()
+            BoardManager.SortMoveList()
           }
 
-          var isInitialHint = false
-          if (
-            BoardManager.hintState === 0 &&
-            BoardManager.currentObservedColumn === BoardManager.NUM_TABLEU_COLUMNS
-          ) {
-            isInitialHint = true
+          if (BoardManager.moveList.length === 0) {
+            return
           }
 
-          BoardManager.hintSuccess = false
-          BoardManager.currentObservedColumn = BoardManager.NUM_TABLEU_COLUMNS
-          isInitialHint = true
+          var move = BoardManager.GetNextMoveRecord()
 
-          if (
-            BoardManager.hintState ===
-            BoardManager.HINT_STATE_TRY_FIRST_CARD_ONLY_HINT
-          ) {
-            var i = BoardManager.currentObservedColumn
-            BoardManager.hintSuccess = false
-            while (i-- > 0) {
-              BoardManager.TryToHintColumn(i, true, true)
-              BoardManager.currentObservedColumn = i
-              if (BoardManager.hintSuccess) {
-                return
-              }
-            }
-            BoardManager.hintState++
-            BoardManager.currentObservedColumn = BoardManager.NUM_TABLEU_COLUMNS
-          }
+          move.cardFrom.invertFrontColors()
 
-          if (BoardManager.hintState === BoardManager.HINT_STATE_TRY_ANY_CARD_HINT) {
-            var i = BoardManager.currentObservedColumn
-            BoardManager.hintSuccess = false
-            while (i-- > 0) {
-              BoardManager.TryToHintColumn(i, false, true)
-              BoardManager.currentObservedColumn = i
-              if (BoardManager.hintSuccess) {
-                return
-              }
-            }
-            BoardManager.hintState++
-            BoardManager.currentObservedColumn = BoardManager.NUM_TABLEU_COLUMNS
-          }
-
-          if (
-            BoardManager.hintState ===
-            BoardManager.HINT_STATE_FIRST_CARD_ONLY_NORESPECT
-          ) {
-            var i = BoardManager.currentObservedColumn
-            BoardManager.hintSuccess = false
-            while (i-- > 0) {
-              BoardManager.TryToHintColumn(i, true)
-              BoardManager.currentObservedColumn = i
-              if (BoardManager.hintSuccess) {
-                return
-              }
-            }
-            BoardManager.hintState++
-            BoardManager.currentObservedColumn = BoardManager.NUM_TABLEU_COLUMNS
-          }
-
-          if (
-            BoardManager.hintState ===
-            BoardManager.HINT_STATE_ANY_CARD_ONLY_NORESPECT
-          ) {
-            var i = BoardManager.currentObservedColumn
-            BoardManager.hintSuccess = false
-            while (i-- > 0) {
-              BoardManager.TryToHintColumn(i, false)
-              BoardManager.currentObservedColumn = i
-              if (BoardManager.hintSuccess) {
-                return
-              }
-            }
-            BoardManager.hintState++
-            BoardManager.currentObservedColumn = BoardManager.NUM_TABLEU_COLUMNS
-          }
-
-          if (BoardManager.hintState === BoardManager.HINT_STATE_TRY_EMPTY_COLUMN) {
-            var i = BoardManager.currentObservedColumn
-            BoardManager.hintSuccess = false
-            while (i-- > 0) {
-              BoardManager.TryToHintToEmptyColumn(i)
-              BoardManager.currentObservedColumn = i
-              if (BoardManager.hintSuccess) {
-                return
-              }
-            }
-            BoardManager.hintState = 0
-            BoardManager.currentObservedColumn = BoardManager.NUM_TABLEU_COLUMNS
-          }
-
-          if (!BoardManager.hintSuccess) {
-            if (!isInitialHint) {
-              BoardManager.hintState = 0
-              BoardManager.currentObservedColumn = BoardManager.NUM_TABLEU_COLUMNS
-              BoardManager.Hint()
-            }
+          if (move.cardTo) {
+            SimpleGame.myGame.time.events.add(
+              Consts.timeToHint,
+              function () {
+                move.cardTo.invertFrontColors()
+              },
+              this
+            )
+          } else {
+            BoardManager.HintEmptyColumn(move.tabTo)
           }
         }
 
-        BoardManager.TryToHintToEmptyColumnBackup = function (tabIdx) {
-          var i = BoardManager.NUM_TABLEU_COLUMNS
-          var emptyExists = false
-          var emptyIdx = -1
-          while (i-- > 0) {
-            var idx = 9 - i
-            if (CardUtil.checkIfTabEmpty(idx)) {
-              emptyIdx = idx
-              emptyExists = true
-              break
-            }
-          }
-          if (!emptyExists) {
-            return
-          }
-          var cardOnTopOfInitialColumn = CardUtil.getCardOnTop(tabIdx)
-          if (!cardOnTopOfInitialColumn) {
-            return
-          }
-          cardOnTopOfInitialColumn.invertFrontColors()
-          BoardManager.hintSuccess = true
-          var hintMarker = SimpleGame.myGame.make.graphics(0, 0)
-          hintMarker.beginFill(0x000000)
-          hintMarker.drawRoundedRect(
-            Card.CARD_TAB_POS_X_INIT + emptyIdx * Card.CARD_TAB_POS_X_DELTA - 81 / 2,
-            Card.CARD_TAB_POS_Y_INIT - 113 / 2,
-            81,
-            113,
-            4
-          )
-          hintMarker.alpha = 0.75
-          hintMarker.endFill()
-          SimpleGame.myGame.time.events.add(
-            Consts.timeToHint,
-            function () {
-              Card.items.add(hintMarker)
-            },
-            this
-          )
-          SimpleGame.myGame.time.events.add(
-            1000,
-            function () {
-              Card.items.remove(hintMarker, true)
-            },
-            this
-          )
-        }
-
-        BoardManager.TryToHintToEmptyColumn = function (tabIdx) {
-          var i = BoardManager.NUM_TABLEU_COLUMNS
-          var emptyExists = false
-          var emptyIdx = -1
-          while (i-- > 0) {
-            var idx = 9 - i
-            if (CardUtil.checkIfTabEmpty(idx)) {
-              emptyIdx = idx
-              emptyExists = true
-              break
-            }
-          }
-          if (!emptyExists) {
-            return
-          }
-
-          var cardOnBotOfInitialColumn = CardUtil.getByTabIdxAndPos(tabIdx, 0)
-          if (!cardOnBotOfInitialColumn) {
-            return
-          }
-          if (CardUtil.isValidMoveStack(cardOnBotOfInitialColumn)) {
-            return
-          }
-
-          var c2 = null
-          var deltaPos = 0
-          do {
-            deltaPos++
-            c2 = CardUtil.getByTabIdxAndPos(tabIdx, deltaPos)
-            if (CardUtil.isValidMoveStack(c2)) {
-              break
-            }
-          } while (c2)
-          if (!c2) {
-            return
-          }
-          c2.invertFrontColors()
-          BoardManager.hintSuccess = true
+        BoardManager.HintEmptyColumn = function (tabIdx) {
           var hintMarker = SimpleGame.myGame.make.graphics(0, 0)
           hintMarker.beginFill(0xff66cc)
           hintMarker.drawRoundedRect(
             1 +
               Card.CARD_TAB_POS_X_INIT +
-              emptyIdx * Card.CARD_TAB_POS_X_DELTA -
+              tabIdx * Card.CARD_TAB_POS_X_DELTA -
               71 / 2,
             Card.CARD_TAB_POS_Y_INIT - 96 / 2,
             71,
@@ -1263,212 +1100,112 @@
           )
         }
 
-        BoardManager.TryToHintToEmptyColumnOld = function (tabIdx) {
-          var i = BoardManager.NUM_TABLEU_COLUMNS
-          var emptyExists = false
-          var emptyIdx = -1
+        // every column offers its top stack to every other column
+        BoardManager.BuildMoveList = function () {
+          var columns = BoardManager.NUM_TABLEU_COLUMNS
 
-          while (i-- > 0) {
-            var idx = 9 - i
+          BoardManager.moveList = new Array()
+          BoardManager.moveListIdx = 0
 
-            if (CardUtil.checkIfTabEmpty(idx)) {
-              emptyIdx = idx
-              emptyExists = true
+          for (var tabFrom = 0; tabFrom < columns; tabFrom++) {
+            var cardFrom = BoardManager.GetTopStackCard(tabFrom)
+            if (!cardFrom) {
+              continue
+            }
+
+            for (var tabTo = 0; tabTo < columns; tabTo++) {
+              if (tabTo === tabFrom) {
+                continue
+              }
+
+              var cardTo = CardUtil.getCardOnTop(tabTo)
+              if (!BoardManager.IsValidMove(cardFrom, cardTo, tabTo)) {
+                continue
+              }
+
+              BoardManager.AddMoveRecord({
+                cardFrom: cardFrom,
+                cardTo: cardTo,
+                tabTo: tabTo,
+                rating: BoardManager.RateMove(cardFrom, cardTo),
+              })
+            }
+          }
+
+          BoardManager.moveListValid = true
+        }
+
+        // first card of the longest stack that can be moved from a column
+        BoardManager.GetTopStackCard = function (tabIdx) {
+          var card = CardUtil.getCardOnTop(tabIdx)
+          while (card) {
+            var cardBelow = CardUtil.getByTabIdxAndPos(
+              tabIdx,
+              card.tableuPosition - 1
+            )
+            if (
+              !cardBelow ||
+              !cardBelow.turned ||
+              !CardUtil.isCardIdxFollowing(cardBelow, card, true)
+            ) {
               break
             }
+            card = cardBelow
           }
-
-          if (!emptyExists) {
-            return
-          }
-
-          var cardOnTopOfInitialColumn = CardUtil.getCardOnTop(tabIdx)
-          if (!cardOnTopOfInitialColumn) {
-            return
-          }
-
-          var cardOnTopOfInitialMinusOne = CardUtil.getByTabIdxAndPos(
-            tabIdx,
-            cardOnTopOfInitialColumn.tableuPosition - 1
-          )
-          if (!cardOnTopOfInitialMinusOne) {
-            return
-          }
-
-          if (cardOnTopOfInitialMinusOne.turned) {
-            if (
-              CardUtil.isCardIdxFollowing(
-                cardOnTopOfInitialMinusOne,
-                cardOnTopOfInitialColumn
-              )
-            ) {
-              return
-            }
-          }
-
-          cardOnTopOfInitialColumn.invertFrontColors()
-          BoardManager.hintSuccess = true
-          var hintMarker = SimpleGame.myGame.make.graphics(0, 0)
-          hintMarker.beginFill(0x000000)
-          hintMarker.drawRoundedRect(
-            Card.CARD_TAB_POS_X_INIT + emptyIdx * Card.CARD_TAB_POS_X_DELTA - 81 / 2,
-            Card.CARD_TAB_POS_Y_INIT - 113 / 2,
-            81,
-            113,
-            4
-          )
-          hintMarker.alpha = 0.75
-          hintMarker.endFill()
-          SimpleGame.myGame.time.events.add(
-            Consts.timeToHint,
-            function () {
-              Card.items.add(hintMarker)
-            },
-            this
-          )
-          SimpleGame.myGame.time.events.add(
-            2 * Consts.timeToHint,
-            function () {
-              Card.items.remove(hintMarker, true)
-            },
-            this
-          )
+          return card
         }
 
-        BoardManager.TryToHintColumn = function (
-          tabIdx,
-          firstCardOnly,
-          respectSuit
-        ) {
-          if (respectSuit === void 0) {
-            respectSuit = false
+        BoardManager.IsValidMove = function (cardFrom, cardTo, tabTo) {
+          if (CardUtil.checkIfTabEmpty(tabTo)) {
+            return true
           }
+          if (!cardTo || !cardTo.turned || !cardFrom.turned) {
+            return false
+          }
+          return CardUtil.isCardIdxFollowing(cardTo, cardFrom)
+        }
 
-          var initPos = CardUtil.getFirstTurnedCardIdx(tabIdx)
-          do {
-            var cardPlaced = CardUtil.getByTabIdxAndPos(tabIdx, initPos)
-            if (!cardPlaced) {
-              return
-            }
+        // 3: same suit, 2: another suit, 1: empty column
+        BoardManager.RateMove = function (cardFrom, cardTo) {
+          if (!cardTo) {
+            return 1
+          }
+          return cardTo.suitIdx === cardFrom.suitIdx ? 3 : 2
+        }
 
-            if (CardUtil.isValidMoveStack(cardPlaced)) {
-              var cardPlacedMinusOne = CardUtil.getByTabIdxAndPos(
-                tabIdx,
-                initPos - 1
-              )
-              var j = BoardManager.NUM_TABLEU_COLUMNS
-              var tabIdxCurrent = cardPlaced.tableuIdx
-              while (j-- > 0) {
-                tabIdxCurrent++
-                if (tabIdxCurrent % BoardManager.NUM_TABLEU_COLUMNS === tabIdx) {
-                  continue
-                }
+        BoardManager.AddMoveRecord = function (record) {
+          if (BoardManager.moveList.length < BoardManager.MAX_MOVE_RECORDS) {
+            BoardManager.moveList.push(record)
+          }
+        }
 
-                var cardTableu = CardUtil.getCardOnTop(
-                  tabIdxCurrent % BoardManager.NUM_TABLEU_COLUMNS
-                )
-                if (!cardTableu) {
-                  continue
-                }
-                if (respectSuit) {
-                  if (cardTableu.suitIdx !== cardPlaced.suitIdx) {
-                    continue
-                  }
-                }
-
-                if (
-                  cardTableu.cardIdx !== CardUtil.CARD_IDX_A &&
-                  ((cardPlaced.cardIdx === CardUtil.CARD_IDX_A &&
-                    cardTableu.cardIdx === CardUtil.CARD_IDX_02) ||
-                    cardPlaced.cardIdx + 1 === cardTableu.cardIdx)
-                ) {
-                  if (cardPlacedMinusOne) {
-                    if (
-                      cardPlacedMinusOne.turned &&
-                      cardPlacedMinusOne.cardIdx === cardTableu.cardIdx
-                    ) {
-                      if (
-                        cardTableu.suitIdx === cardPlaced.suitIdx &&
-                        BoardManager.resultsInFullstack(cardTableu) &&
-                        BoardManager.resultsInFullstackDownwards(cardPlaced)
-                      ) {
-                        BoardManager.hintSuccess = true
-                        break
-                      } else {
-                        continue
-                      }
-                    } else {
-                      BoardManager.hintSuccess = true
-                      break
-                    }
-                  } else {
-                    BoardManager.hintSuccess = true
-                    break
-                  }
-                }
+        // best rated moves first, keeping the order of the equally rated ones
+        BoardManager.SortMoveList = function () {
+          var list = BoardManager.moveList
+          for (var i = 1; i < list.length; i++) {
+            for (var j = i; j > 0; j--) {
+              if (list[j].rating <= list[j - 1].rating) {
+                break
               }
+              var record = list[j]
+              list[j] = list[j - 1]
+              list[j - 1] = record
             }
-
-            if (BoardManager.hintSuccess) {
-              cardPlaced.invertFrontColors()
-              SimpleGame.myGame.time.events.add(
-                Consts.timeToHint,
-                function () {
-                  cardTableu.invertFrontColors()
-                },
-                this
-              )
-              return
-            }
-
-            if (firstCardOnly) {
-              return
-            } else {
-              initPos++
-            }
-          } while (cardPlaced)
+          }
         }
 
-        BoardManager.resultsInFullstackDownwards = function (cardObserved) {
-          if (cardObserved.cardIdx === CardUtil.CARD_IDX_A) {
-            return true
+        // every hint request shows the next move of the list
+        BoardManager.GetNextMoveRecord = function () {
+          var record = BoardManager.moveList[BoardManager.moveListIdx]
+          BoardManager.moveListIdx++
+          if (BoardManager.moveListIdx === BoardManager.moveList.length) {
+            BoardManager.moveListIdx = 0
           }
-
-          var cminusone = CardUtil.getByTabIdxAndPos(
-            cardObserved.tableuIdx,
-            cardObserved.tableuPosition + 1
-          )
-          if (!cminusone) {
-            return false
-          }
-
-          if (!CardUtil.isCardIdxFollowing(cardObserved, cminusone, true)) {
-            return false
-          }
-
-          return BoardManager.resultsInFullstackDownwards(cminusone)
-        }
-
-        BoardManager.resultsInFullstack = function (cardObserved) {
-          if (cardObserved.cardIdx === CardUtil.CARD_IDX_K) {
-            return true
-          }
-
-          var cminusone = CardUtil.getByTabIdxAndPos(
-            cardObserved.tableuIdx,
-            cardObserved.tableuPosition - 1
-          )
-          if (!cminusone) {
-            return false
-          }
-
-          if (!CardUtil.isCardIdxFollowing(cminusone, cardObserved, true)) {
-            return false
-          }
-          return BoardManager.resultsInFullstack(cminusone)
+          return record
         }
 
         BoardManager.InitializeBoard = function () {
+          BoardManager.HintReset()
           BoardManager.removeAllCards()
           BoardData.boardDataArray = new Array()
           BoardManager.GenerateCards()
@@ -1691,6 +1428,7 @@
           if (skiplayerfixes === void 0) {
             skiplayerfixes = false
           }
+          BoardManager.HintReset()
           bData.fromSnapshotToBoard(skiplayerfixes)
         }
 
@@ -1752,15 +1490,10 @@
         BoardManager.NUM_TABLEU_COLUMNS = 10
         BoardManager.undoDisabled = true
         BoardManager.sortCounter = 0
-        BoardManager.hintSuccess = false
-        BoardManager.hintState = 0
-        BoardManager.HINT_STATE_TRY_FIRST_CARD_ONLY_HINT = 0
-        BoardManager.HINT_STATE_TRY_ANY_CARD_HINT = 1
-        BoardManager.HINT_STATE_FIRST_CARD_ONLY_NORESPECT = 2
-        BoardManager.HINT_STATE_ANY_CARD_ONLY_NORESPECT = 3
-        BoardManager.HINT_STATE_TRY_EMPTY_COLUMN = 4
-        BoardManager.HINT_STATE_TRY_EMPTY_BACKUP = 5
-        BoardManager.currentObservedColumn = -1
+        BoardManager.MAX_MOVE_RECORDS = 31
+        BoardManager.moveList = new Array()
+        BoardManager.moveListIdx = 0
+        BoardManager.moveListValid = false
         return BoardManager
       })()
 
@@ -2141,8 +1874,6 @@
           if (cardsAreMoving) {
             return
           }
-
-          BoardManager.HintReset()
 
           if (CardUtil.checkIfSelectedCardExists()) {
             return
@@ -2757,6 +2488,7 @@
               return
             }
 
+            BoardManager.HintReset()
             GameUI.score++
 
             var freeFoundPos = CardUtil.getFreeFoundationIdx()
@@ -2884,6 +2616,7 @@
         }
 
         CardUtil.uncoverStock = function (stockPos) {
+          BoardManager.HintReset()
           GameUI.score--
 
           var arr = Card.cardArray
@@ -2972,6 +2705,7 @@
         }
 
         CardUtil.dropOnEmptyTableu = function (card, myTableuoIdx) {
+          BoardManager.HintReset()
           CardUtil.uncoverTableu(card)
           card.tableuIdx = myTableuoIdx
           card.tableuPosition = 0
@@ -3080,6 +2814,7 @@
         }
 
         CardUtil.placeOnTableu = function (cardPlaced, cardTableu) {
+          BoardManager.HintReset()
           CardUtil.droppedOnTableuSuccess = true
           CardUtil.uncoverTableu(cardPlaced)
 
