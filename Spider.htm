@@ -2129,6 +2129,7 @@
         }
 
         Card.prototype.setFromStockToTab = function () {
+          BoardManager.HintReset()
           this.tableuPosition = 1 + CardUtil.getMaxTableuPosition(this.myTabIdx)
           this.myState = Card.STATE_TABLEU
           this.tableuIdx = this.myTabIdx
