@@ -1604,9 +1604,15 @@
           }
           if (CardUtil.canUncoverStock()) {
             cardsAreMoving = true
-            SimpleGame.myGame.time.events.add(1000, function () {
-              cardsAreMoving = false
-            })
+            SimpleGame.myGame.time.events.add(
+              1000,
+              function () {
+                if (!this.markForKill) {
+                  cardsAreMoving = false
+                }
+              },
+              this
+            )
             CardUtil.uncoverStock(this.stockPosition)
             GameUI.gameStarted = true
           } else {
@@ -2129,6 +2135,10 @@
         }
 
         Card.prototype.setFromStockToTab = function () {
+          if (this.markForKill) {
+            return
+          }
+
           BoardManager.HintReset()
           this.tableuPosition = 1 + CardUtil.getMaxTableuPosition(this.myTabIdx)
           this.myState = Card.STATE_TABLEU
@@ -2136,7 +2146,7 @@
           SimpleGame.myGame.time.events.add(
             100,
             function () {
-              if (this.myState === Card.STATE_TABLEU) {
+              if (this.myState === Card.STATE_TABLEU && !this.markForKill) {
                 this.setToTableu()
               }
             },
