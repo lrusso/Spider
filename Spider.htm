@@ -2136,7 +2136,9 @@
           SimpleGame.myGame.time.events.add(
             100,
             function () {
-              this.setToTableu()
+              if (this.myState === Card.STATE_TABLEU) {
+                this.setToTableu()
+              }
             },
             this
           )
@@ -2147,6 +2149,9 @@
             this.stockPosition * Card.CARD_STOCK_POSITION_X_DELTA
           this.cardImgFront.y = Card.CARD_STOCK_POSITION_Y_INIT
           Card.items.add(this.cardImgFront)
+          if (this.myTabIdx === BoardManager.NUM_TABLEU_COLUMNS - 1) {
+            CardUtil.tryToPlaceCardsOnFoundation()
+          }
         }
 
         Card.prototype.flipcard = function (withAnim) {
@@ -2505,11 +2510,29 @@
               }
             }
 
+            CardUtil.lowerCardsAboveStack(c)
             CardUtil.uncoverTableu(c)
             BoardManager.generateBoardSnapshot()
             BoardManager.undoDisabled = true
             BoardManager.sort()
+            CardUtil.tryToPlaceCardsOnFoundation()
           })
+        }
+
+        // cards dealt on top of a completed stack take its place once it is removed
+        CardUtil.lowerCardsAboveStack = function (cardK) {
+          var arr = Card.cardArray
+          var i = arr.length
+          while (i-- > 0) {
+            var c = arr[i]
+            if (
+              c.myState === Card.STATE_TABLEU &&
+              c.tableuIdx === cardK.tableuIdx &&
+              c.tableuPosition > cardK.tableuPosition
+            ) {
+              c.tableuPosition = c.tableuPosition - CardUtil.NUM_CARDS_PER_SUIT
+            }
+          }
         }
 
         CardUtil.getCompletedStack = function () {
