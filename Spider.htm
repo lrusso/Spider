@@ -592,10 +592,276 @@
         return GameUI
       })()
 
+      // same win animation as the original windows spider (spider.exe): two
+      // fireworks of 100 particles each rise from the bottom for one second, meet in
+      // the middle and explode; each one is launched again when all its particles
+      // have faded
+      var Fireworks = (function () {
+        function Fireworks(context, width, height, seed, time) {
+          this.context = context
+          this.width = width
+          this.height = height
+          this.seed = seed
+          this.fireworks = [
+            { particles: [], decay: [0, 0, 0], launchTime: 0, dead: 0 },
+            { particles: [], decay: [0, 0, 0], launchTime: 0, dead: 0 },
+          ]
+
+          for (var i = 0; i < this.fireworks.length; i++) {
+            for (var j = 0; j < Fireworks.NUM_PARTICLES; j++) {
+              this.fireworks[i].particles.push({})
+            }
+            this.startLaunch(this.fireworks[i], time)
+          }
+        }
+
+        // rand() of the microsoft c runtime
+        Fireworks.prototype.rand = function () {
+          this.seed = (Math.imul(this.seed, 214013) + 2531011) | 0
+          return (this.seed >>> 16) & 0x7fff
+        }
+
+        Fireworks.prototype.startLaunch = function (fw, time) {
+          var fround = Math.fround
+          var scale = Fireworks.RAND_SCALE
+          var first = this.rand()
+          var launchX = fround((first - this.rand()) * scale * 20)
+          var launchY = 30
+          var speed = fround(this.rand() * scale * 10 + 20)
+
+          fw.launchTime = fround(time * Fireworks.MS_TO_SECONDS)
+
+          // the colour: each channel either fades slowly (bright) or at once (dark)
+          var red = this.rand() % 2
+          var green = this.rand() % 2
+          var blue = this.rand() % 2
+          if (red === 0 && green === 0) {
+            blue = 1
+          }
+          fw.decay[0] = red ? -2 : -150
+          fw.decay[1] = green ? -2 : -150
+          fw.decay[2] = blue ? -2 : -150
+
+          for (var i = 0; i < Fireworks.NUM_PARTICLES; i++) {
+            var p = fw.particles[i]
+
+            // a random direction for the explosion
+            first = this.rand()
+            var z = fround((first - this.rand()) * scale)
+            first = this.rand()
+            var y = fround((first - this.rand()) * scale)
+            first = this.rand()
+            var x = fround((first - this.rand()) * scale)
+            var inverse = 1 / fround(Math.sqrt(x * x + y * y + z * z))
+            var inverse32 = fround(inverse)
+
+            p.x = 0
+            p.y = 0
+            p.z = 0
+            p.launchX = launchX
+            p.launchY = launchY
+            p.speedX = fround(launchX + fround(speed * fround(inverse32 * x)))
+            p.speedY = fround(launchY + fround(speed * fround(inverse32 * y)))
+            p.speedZ = fround(speed * fround(inverse * z))
+            p.red = Fireworks.ROCKET_COLOR
+            p.green = Fireworks.ROCKET_COLOR
+            p.blue = Fireworks.ROCKET_COLOR
+            p.size = Fireworks.ROCKET_SIZE
+            first = this.rand()
+            p.life = fround(((first - this.rand()) * scale * 0.125 + 1) * 4)
+            p.age = 0
+          }
+        }
+
+        Fireworks.prototype.updateFirework = function (fw, time) {
+          var fround = Math.fround
+          var scale = Fireworks.RAND_SCALE
+          var drag = Fireworks.DRAG
+          var gravity = Fireworks.GRAVITY
+          var t = fround(time * Fireworks.MS_TO_SECONDS - fw.launchTime - 1)
+          var inverse
+          var inverse32
+
+          fw.dead = 0
+
+          for (var i = 0; i < Fireworks.NUM_PARTICLES; i++) {
+            var p = fw.particles[i]
+
+            if (t < 0) {
+              // the rocket: every particle a little behind the head, at random
+              var first = this.rand()
+              var s = fround(
+                t - ((first - this.rand()) * scale + 1) * Fireworks.ROCKET_SPREAD
+              )
+              inverse = 1 / 1.5
+              inverse32 = fround(inverse)
+              p.x = fround(inverse32 * fround(s * p.launchX))
+              p.y = fround(inverse32 * fround(s * p.launchY))
+              p.z = 0
+            } else {
+              // the explosion: air drag and gravity
+              var k = fround(
+                (1 - Math.exp(t * -drag)) * Fireworks.INVERSE_DRAG_SQUARED
+              )
+              inverse = 1 / drag
+              inverse32 = fround(inverse)
+              p.x = fround(k * fround(drag * p.speedX))
+              p.y = fround(
+                fround(inverse32 * fround(t * gravity)) +
+                  fround(k * fround(fround(drag * p.speedY) + gravity))
+              )
+              p.z = fround(k * fround(drag * p.speedZ))
+
+              var age = t / p.life
+              var age32 = fround(age)
+              p.age = age32
+              p.red = fround(Math.exp(age * fw.decay[0] * age32))
+              p.green = fround(Math.exp(age32 * fw.decay[1] * age32))
+              p.blue = fround(Math.exp(age32 * fw.decay[2] * age32))
+              p.size = fround(Math.exp(age32 * age32 * -1))
+              if (!(age32 < 1)) {
+                fw.dead++
+              }
+            }
+          }
+        }
+
+        Fireworks.prototype.drawFirework = function (fw, time) {
+          var now = Math.fround(time * Fireworks.MS_TO_SECONDS)
+
+          if (now < fw.launchTime) {
+            return
+          }
+
+          for (var i = 0; i < Fireworks.NUM_PARTICLES; i++) {
+            if (fw.particles[i].age < 1) {
+              this.drawParticle(fw.particles[i])
+            }
+          }
+
+          if (fw.dead === Fireworks.NUM_PARTICLES) {
+            this.startLaunch(fw, time)
+          }
+        }
+
+        Fireworks.prototype.drawParticle = function (p) {
+          var scale = Math.floor(Math.min(this.width, this.height) / 50)
+          var x = Math.trunc(this.width / 2) + Math.trunc(scale * p.x)
+          var y = this.height - Math.trunc(this.height / 2) - Math.trunc(scale * p.y)
+          var radius = Math.trunc(p.size * 12) >> 1
+
+          this.drawEllipse(
+            x - radius,
+            y - radius,
+            x + radius,
+            y + radius,
+            Math.trunc(p.red * 255) & 0xff,
+            Math.trunc(p.green * 255) & 0xff,
+            Math.trunc(p.blue * 255) & 0xff
+          )
+        }
+
+        // a small ellipse as windows draws it: the colour inside an outline of one
+        // black pixel, on a square of 2, 4, 6 ... 12 pixels
+        Fireworks.prototype.drawEllipse = function (
+          left,
+          top,
+          right,
+          bottom,
+          red,
+          green,
+          blue
+        ) {
+          var size = right - left
+          var rows = Fireworks.getDot(size / 2)
+          var y
+
+          this.context.fillStyle = "#000000"
+          for (y = 0; y < size; y++) {
+            this.context.fillRect(
+              left + rows[y][0],
+              top + y,
+              size - 2 * rows[y][0],
+              1
+            )
+          }
+
+          this.context.fillStyle = "rgb(" + red + "," + green + "," + blue + ")"
+          for (y = 0; y < size; y++) {
+            if (rows[y][1] < size / 2) {
+              this.context.fillRect(
+                left + rows[y][1],
+                top + y,
+                size - 2 * rows[y][1],
+                1
+              )
+            }
+          }
+        }
+
+        // for every row of the dot: where the outline and the colour start
+        Fireworks.getDot = function (radius) {
+          if (!Fireworks.dots[radius]) {
+            var size = radius * 2
+            var start = []
+            var rows = []
+            var x
+            var y
+
+            for (y = 0; y < size; y++) {
+              x = 0
+              while (
+                Math.pow(x + 0.5 - radius, 2) + Math.pow(y + 0.5 - radius, 2) >
+                radius * radius
+              ) {
+                x = x + 1
+              }
+              start.push(x)
+            }
+
+            for (y = 0; y < size; y++) {
+              rows.push([
+                start[y],
+                Math.max(
+                  start[y] + 1,
+                  y > 0 ? start[y - 1] : size,
+                  y < size - 1 ? start[y + 1] : size
+                ),
+              ])
+            }
+
+            Fireworks.dots[radius] = rows
+          }
+
+          return Fireworks.dots[radius]
+        }
+
+        Fireworks.prototype.update = function (time) {
+          this.context.clearRect(0, 0, this.width, this.height)
+
+          for (var i = 0; i < this.fireworks.length; i++) {
+            this.updateFirework(this.fireworks[i], time)
+            this.drawFirework(this.fireworks[i], time)
+          }
+        }
+
+        Fireworks.NUM_PARTICLES = 100
+        Fireworks.RAND_SCALE = Math.fround(1 / 32767)
+        Fireworks.MS_TO_SECONDS = Math.fround(0.001)
+        Fireworks.DRAG = Math.fround(1.8)
+        Fireworks.INVERSE_DRAG_SQUARED = Math.fround(0.308642)
+        Fireworks.GRAVITY = Math.fround(-6.8)
+        Fireworks.ROCKET_SPREAD = Math.fround(0.05)
+        Fireworks.ROCKET_COLOR = Math.fround(0.1)
+        Fireworks.ROCKET_SIZE = Math.fround(0.2)
+        Fireworks.dots = []
+        return Fireworks
+      })()
+
       var GameWonAnim = (function () {
         function GameWonAnim(parent, x, y) {
           this.colornum = 0
-          SimpleGame.myGame.time.events.loop(10, this.update1, this)
+          this.loopEvent = SimpleGame.myGame.time.events.loop(10, this.update1, this)
 
           this.text = SimpleGame.myGame.make.bitmapText(
             x,
@@ -609,9 +875,35 @@
           this.text.anchor.set(0.5, 0.5)
 
           parent.add(this.text)
+
+          // the fireworks, drawn over the text
+          this.startTime = SimpleGame.myGame.time.now
+          this.bitmap = SimpleGame.myGame.make.bitmapData(
+            SimpleGame.myGame.width,
+            SimpleGame.myGame.height
+          )
+          this.fireworks = new Fireworks(
+            this.bitmap.context,
+            SimpleGame.myGame.width,
+            SimpleGame.myGame.height,
+            Math.floor(Math.random() * 0x7fffffff),
+            0
+          )
+          parent.add(SimpleGame.myGame.make.sprite(0, 0, this.bitmap))
         }
 
         GameWonAnim.prototype.update1 = function () {
+          if (!this.text.parent) {
+            SimpleGame.myGame.time.events.remove(this.loopEvent)
+            this.bitmap.destroy()
+            return
+          }
+
+          this.fireworks.update(
+            Math.floor(SimpleGame.myGame.time.now - this.startTime)
+          )
+          this.bitmap.dirty = true
+
           var colors = [
             [0, 167, 33],
             [21, 86, 165],
