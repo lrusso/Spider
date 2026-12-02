@@ -101,11 +101,7 @@
       var Consts = (function () {
         function Consts() {}
         Consts.DELAY_BETWEEN_EVENTS_TOUCH = 200
-        Consts.DELAY_BETWEEN_EVENTS_DESKTOP = 100
         Consts.timeToHint = 250
-        Consts.GAMETIME_EASY = 10 * 60
-        Consts.GAMETIME_MEDIUM = 12 * 60
-        Consts.GAMETIME_HARD = 15 * 60
         return Consts
       })()
 
@@ -230,8 +226,6 @@
             rendererMode = Phaser.CANVAS
           }
 
-          this.mouseMovedWithinGameTicks = 0
-          this.ticks = 0
           var config = {
             width: 880,
             height: 572,
@@ -295,7 +289,6 @@
         }
 
         SimpleGame.prototype.preload = function () {
-          SimpleGame.fontsLoadedFlag = true
           Card.preload()
 
           this.game.load.image(
@@ -358,7 +351,6 @@
         }
 
         SimpleGame.prototype.create = function () {
-          this.ticks = 0
           var text = this.game.add.text(870, 32, "", {
             font: "35px Comic Sans MS",
             fill: "#ff0000",
@@ -439,8 +431,6 @@
             return
           }
 
-          this.ticks++
-
           var i = Card.cardArray.length
 
           while (i-- > 0) {
@@ -450,24 +440,9 @@
           GameUI.update()
           SimpleGame.myGame.input.update()
           BoardManager.update()
-
-          if (
-            this.lastMouseCoordX !== SimpleGame.myGame.input.x ||
-            this.lastMouseCoordY !== SimpleGame.myGame.input.y
-          ) {
-            this.mouseMovedWithinGameTicks++
-          } else {
-            this.mouseMovedWithinGameTicks = 0
-          }
-
-          this.lastMouseCoordX = SimpleGame.myGame.input.x
-          this.lastMouseCoordY = SimpleGame.myGame.input.y
         }
 
-        SimpleGame.fontsLoadedFlag = false
         SimpleGame.gameEngineStarted = false
-        SimpleGame.unselectAllCards = false
-        SimpleGame.isReleaseVersion = false
         SimpleGame.pointerDown = false
 
         return SimpleGame
@@ -621,8 +596,6 @@
             bonus = 0
           }
 
-          GameUI.bonus = bonus
-
           var currentTime = GameUI.gameTime - GameUI.time
           if (currentTime <= 0) {
             currentTime = 0
@@ -641,11 +614,7 @@
       var GameWonAnim = (function () {
         function GameWonAnim(parent, x, y) {
           this.colornum = 0
-          this.loopEvent1 = SimpleGame.myGame.time.events.loop(
-            10,
-            this.update1,
-            this
-          )
+          SimpleGame.myGame.time.events.loop(10, this.update1, this)
 
           this.text = SimpleGame.myGame.make.bitmapText(
             x,
@@ -697,7 +666,6 @@
 
       var BoardData = (function () {
         function BoardData() {
-          this.currentScore = 0
           this.stockPile = new Array()
           this.foundationPile = new Array()
           this.foundationPile[0] = new Array()
@@ -837,7 +805,6 @@
           return true
         }
 
-        BoardData.boardDataIdx = -1
         return BoardData
       })()
 
@@ -1141,7 +1108,6 @@
           if (BoardManager.areAllCardsStatic()) {
             var arr = Card.cardArray
             var i = arr.length
-            var totalStockCards = 0
 
             while (i-- > 0) {
               var c = arr[i]
@@ -1151,7 +1117,6 @@
               }
               if (c.myState === Card.STATE_STOCK) {
                 c.cardImgBack.z = c.myStockIdx
-                totalStockCards++
               }
               if (c.myState === Card.STATE_FOUNDATION) {
                 c.foundationPosition = 11 - c.cardIdx
@@ -1196,7 +1161,6 @@
 
           if (!BoardData.boardDataArray) {
             BoardData.boardDataArray = new Array()
-            BoardData.boardDataIdx = 0
           }
 
           var bData = new BoardData()
@@ -1213,11 +1177,9 @@
               )
             ) {
               BoardData.boardDataArray.push(bData)
-              BoardData.boardDataIdx = BoardData.boardDataArray.length - 1
             }
           } else {
             BoardData.boardDataArray.push(bData)
-            BoardData.boardDataIdx = BoardData.boardDataArray.length - 1
           }
         }
 
@@ -1281,8 +1243,6 @@
         }
 
         BoardManager.NUM_TABLEU_COLUMNS = 10
-        BoardManager.undoDisabled = true
-        BoardManager.sortCounter = 0
         BoardManager.MAX_MOVE_RECORDS = 31
         BoardManager.moveList = new Array()
         BoardManager.moveListIdx = 0
@@ -1294,12 +1254,10 @@
       var Card = (function () {
         function Card(suitIdx, cardIdx, deckIdx) {
           this.initTweenFlag = false
-          this.completedStackCheckedFlag = false
           this.selectedFlag = false
           this.turned = false
           this.isMoving = false
           this.stockPosition = -1
-          this.lastFrameWasOutsideOfScreen = false
           this.banInputDown = false
           this.colorInvertedFlag = false
           this.initFoundationTweenFlag = false
@@ -1332,10 +1290,7 @@
             this,
             100
           )
-          this.cardimgfrontupsignal = this.cardImgFront.events.onInputUp.add(
-            this.onCardImgFrontUp,
-            this
-          )
+          this.cardImgFront.events.onInputUp.add(this.onCardImgFrontUp, this)
           this.cardImgBack = SimpleGame.myGame.make.sprite(-100, -100, "backside")
           this.cardImgBack.inputEnabled = true
           this.cardImgBack.events.onInputDown.add(this.onCardImgBackDown, this)
@@ -1458,17 +1413,9 @@
             }
 
             this.lastSelectedPosX = this.cardImgFront.x
-            this.lastSelectedPosY = this.cardImgFront.y
           }
 
           this.cardImgFront.alpha = 1
-
-          if (
-            !SimpleGame.myGame.input.activePointer.withinGame &&
-            this.selectedFlag
-          ) {
-            this.lastFrameWasOutsideOfScreen = true
-          }
 
           if (
             this.selectedFlag &&
@@ -1507,10 +1454,7 @@
                 this,
                 100
               )
-              this.cardimgfrontupsignal = this.cardImgFront.events.onInputUp.add(
-                this.onCardImgFrontUp,
-                this
-              )
+              this.cardImgFront.events.onInputUp.add(this.onCardImgFrontUp, this)
               this.setToTableu(true)
               Card.items.add(this.cardImgFront)
               var arr = Card.cardArray
@@ -1718,7 +1662,6 @@
           this.autoclickEnabled = true
           this.selectedFlag = true
           this.lastSelectedPosX = this.cardImgFront.x
-          this.lastSelectedPosY = this.cardImgFront.y
           SimpleGame.myGame.time.events.add(
             250,
             function () {
@@ -1754,8 +1697,6 @@
           if (this.peekedFlag) {
             this.peekedFlag = false
           }
-
-          this.lastFrameWasOutsideOfScreen = false
 
           if (!this.selectedFlag) {
             return
@@ -1999,7 +1940,6 @@
           idx = this.tableuIdx
           this.cardImgBack.x = this.cardImgFront.x
           this.cardImgBack.y = this.cardImgFront.y
-          this.cardImgBackXOld = this.cardImgFront.x
           this.cardImgFront.y += +650
           this.cardImgBack.y += +650
           this.cardImgBack.x = this.cardImgFront.x = 880
@@ -2090,7 +2030,6 @@
         Card.CARD_FOUND_POS_X_INIT = 43 + 3
         Card.CARD_FOUND_POS_X_DELTA = 12
         Card.CARD_FOUND_POS_Y_INIT = 513
-        Card.STATE_INIT_TWEEN = -1
         Card.STATE_TABLEU = 0
         Card.STATE_STOCK = 1
         Card.STATE_FOUNDATION = 2
@@ -2126,7 +2065,6 @@
           }
           if (CardUtil.droppedOnTableuSuccess) {
             GameUI.moves++
-            BoardManager.undoDisabled = false
             SimpleGame.myGame.time.events.add(150, function () {
               GameUI.score--
             })
@@ -2217,7 +2155,6 @@
             CardUtil.lowerCardsAboveStack(c)
             CardUtil.uncoverTableu(c)
             BoardManager.generateBoardSnapshot()
-            BoardManager.undoDisabled = true
             BoardManager.sort()
             CardUtil.tryToPlaceCardsOnFoundation()
           })
@@ -2358,12 +2295,8 @@
 
           var arr = Card.cardArray
           var i = arr.length
-          var totalCardsOnStock = 0
           while (i-- > 0) {
             var c = arr[i]
-            if (c.myState === Card.STATE_STOCK) {
-              totalCardsOnStock++
-            }
             if (c.myState === Card.STATE_STOCK && stockPos === c.stockPosition) {
               var myTabIdx = c.myStockIdx % 10
               c.cardImgFront.y = 60
@@ -2378,7 +2311,6 @@
             this
           )
           CardUtil.getMaxTableuPosition(0)
-          BoardManager.undoDisabled = true
           Card.disableSelect = true
           SimpleGame.myGame.time.events.add(450, function () {
             Card.disableSelect = false
@@ -2886,26 +2818,14 @@
         CardUtil.NUM_SUITS = 8
         CardUtil.NUM_SUIT_COLORS = 1
         CardUtil.CARD_IDX_02 = 0
-        CardUtil.CARD_IDX_03 = 1
-        CardUtil.CARD_IDX_04 = 2
-        CardUtil.CARD_IDX_05 = 3
-        CardUtil.CARD_IDX_06 = 4
-        CardUtil.CARD_IDX_07 = 5
-        CardUtil.CARD_IDX_08 = 6
-        CardUtil.CARD_IDX_09 = 7
-        CardUtil.CARD_IDX_10 = 8
-        CardUtil.CARD_IDX_J = 9
         CardUtil.CARD_IDX_Q = 10
         CardUtil.CARD_IDX_K = 11
         CardUtil.CARD_IDX_A = 12
-        CardUtil.tabIdxCurrent = -1
-        CardUtil.autoclickMode = false
         return CardUtil
       })()
 
       var CannotUncoverStock = (function () {
         function CannotUncoverStock() {}
-        CannotUncoverStock.shownAlready = false
         return CannotUncoverStock
       })()
 
@@ -3137,10 +3057,7 @@
         ) {
           this.onClickExecuted = false
           this.skipMouseOver = false
-          this.imgnormalnamestr = imgNormalName
           this.parent = parent
-          this.imgNormalName = imgNormalName
-          this.imgOverName = imgOverName
           this.x = x
           this.y = y
           this.imgNormal = SimpleGame.myGame.make.sprite(
@@ -3164,11 +3081,7 @@
           this.onClickFunction = onClickFunction
           this.imgOver.visible = false
           this.loopEvent = SimpleGame.myGame.time.events.loop(100, this.update, this)
-          this.loopEvent1 = SimpleGame.myGame.time.events.loop(
-            10,
-            this.update1,
-            this
-          )
+          SimpleGame.myGame.time.events.loop(10, this.update1, this)
         }
 
         ButtonWithOverState.prototype.update = function () {
