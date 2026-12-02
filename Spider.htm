@@ -1662,11 +1662,12 @@
             }
           }
 
-          // the hand cursor over the cards that can be moved
+          // the hand cursor over the cards that can be moved and over the stock
           this.cardImgFront.input.useHandCursor =
             this.myState === Card.STATE_TABLEU &&
             this.turned &&
             CardUtil.isValidMoveStack(this)
+          this.cardImgBack.input.useHandCursor = this.myState === Card.STATE_STOCK
 
           if (this.selectedFlag) {
             this.cardImgFront.x = Math.floor(this.cardImgFront.x)
