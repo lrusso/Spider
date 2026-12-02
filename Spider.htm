@@ -408,19 +408,13 @@
           )
         }
 
-        SimpleGame.startGame = function (firstGame) {
-          if (firstGame === void 0) {
-            firstGame = true
-          }
+        SimpleGame.startGame = function () {
+          SimpleGame.gameEngineStarted = true
+          Card.Init()
+          GameUI.initialize()
 
-          if (firstGame) {
-            SimpleGame.gameEngineStarted = true
-            Card.Init()
-            GameUI.initialize()
-
-            GameUI.promptLayer.removeAll(true)
-            new NewGamePrompt()
-          }
+          GameUI.promptLayer.removeAll(true)
+          new NewGamePrompt()
         }
 
         SimpleGame.prototype.update = function () {
