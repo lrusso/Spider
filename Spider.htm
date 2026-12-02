@@ -1602,22 +1602,6 @@
             this.cardImgFront.y =
               SimpleGame.myGame.input.activePointer.y - this.dragDeltaY
 
-            if (
-              SimpleGame.myGame.device.tridentVersion > 0 ||
-              window.navigator.userAgent.indexOf("Edge") > -1
-            ) {
-              if (
-                this.cardImgFront.x + this.cardImgFront.width / 2 >
-                SimpleGame.myGame.width
-              ) {
-                this.cardImgFront.x =
-                  SimpleGame.myGame.width - this.cardImgFront.width / 2
-              }
-              if (this.cardImgFront.x < this.cardImgFront.width / 2) {
-                this.cardImgFront.x = this.cardImgFront.width / 2
-              }
-            }
-
             var i = Card.cardArray.length
             while (i-- > 0) {
               var c = Card.cardArray[i]
