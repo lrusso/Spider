@@ -679,7 +679,7 @@
           SimpleGame.myGame.time.events.add(
             Consts.timeToHint,
             function () {
-              if (move.cardTo) {
+              if (move.cardTo && !cardsAreMoving) {
                 move.cardTo.invertFrontColors()
               }
 
@@ -2043,6 +2043,7 @@
           var i = arr.length
           while (i-- > 0) {
             var c = arr[i]
+            c.colorInvertedFlag = false
             if (c.stockPosition > stockPos && c.myState === Card.STATE_STOCK) {
               stockPos = c.stockPosition
             }
