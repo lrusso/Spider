@@ -1766,6 +1766,14 @@
             return
           }
 
+          // a card that is still moving to its place cannot be grabbed
+          if (
+            this.cardImgFront.x !== this.newX ||
+            this.cardImgFront.y !== this.newY
+          ) {
+            return
+          }
+
           if (CardUtil.checkIfSelectedCardExists()) {
             return
           }
@@ -1964,6 +1972,7 @@
           }
 
           newY = Math.round(newY)
+          this.newY = newY
           if (immediately) {
             this.cardImgFront.x = newX
             this.cardImgFront.y = newY
