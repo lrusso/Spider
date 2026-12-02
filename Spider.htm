@@ -465,6 +465,7 @@
 
         GameUI.initialize = function () {
           GameUI.uiLayer = SimpleGame.myGame.add.group()
+          SimpleGame.myGame.world.swap(GameUI.uiLayer, Card.items)
           GameUI.promptLayer = SimpleGame.myGame.add.group()
           GameUI.topLayer = SimpleGame.myGame.add.group()
           GameUI.scoreTxt = SimpleGame.myGame.make.bitmapText(
