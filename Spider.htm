@@ -1145,10 +1145,7 @@
           return true
         }
 
-        BoardManager.generateBoardSnapshot = function (skipundoenable) {
-          if (skipundoenable === void 0) {
-            skipundoenable = false
-          }
+        BoardManager.generateBoardSnapshot = function () {
           SimpleGame.myGame.time.events.add(100, function () {
             BoardManager.actuallyGenerateSnapshot()
           })
@@ -1891,7 +1888,7 @@
             },
             this
           )
-          this.flipcard(true)
+          this.flipcard()
           this.cardImgFront.z = 1000
           this.cardImgFront.x =
             Card.CARD_STOCK_POSITION_X_INIT +
@@ -1903,7 +1900,7 @@
           }
         }
 
-        Card.prototype.flipcard = function (withAnim) {
+        Card.prototype.flipcard = function () {
           if (this.turned) {
             return
           }
@@ -2513,7 +2510,7 @@
             if (arr[i].myState === Card.STATE_TABLEU) {
               if (arr[i].tableuIdx === cardPlaced.tableuIdx) {
                 if (arr[i].tableuPosition + 1 === cardPlaced.tableuPosition) {
-                  if (arr[i].flipcard(true)) {
+                  if (arr[i].flipcard()) {
                   }
                 }
               }
@@ -2830,11 +2827,7 @@
       })()
 
       var GameWonPrompt2 = (function () {
-        function GameWonPrompt2(gameWon) {
-          if (gameWon === void 0) {
-            gameWon = true
-          }
-
+        function GameWonPrompt2() {
           GameUI.gameStarted = false
           this.blackbg = SimpleGame.myGame.make.graphics(0, 0)
           this.blackbg.beginFill(0x000000)
