@@ -1065,11 +1065,11 @@
               this
             )
           } else {
-            BoardManager.HintEmptyColumn(move.tabTo)
+            BoardManager.HintEmptyColumn(move.tabTo, move.cardFrom)
           }
         }
 
-        BoardManager.HintEmptyColumn = function (tabIdx) {
+        BoardManager.HintEmptyColumn = function (tabIdx, card) {
           var hintMarker = SimpleGame.myGame.make.graphics(0, 0)
           hintMarker.beginFill(0xff66cc)
           hintMarker.drawRoundedRect(
@@ -1087,7 +1087,9 @@
           SimpleGame.myGame.time.events.add(
             Consts.timeToHint,
             function () {
-              Card.items.add(hintMarker)
+              if (!card.markForKill) {
+                Card.items.add(hintMarker)
+              }
             },
             this
           )
@@ -1216,8 +1218,11 @@
           BoardManager.initialTween()
           GameUI.reinitData()
           cardsAreMoving = true
+          var card = Card.cardArray[0]
           SimpleGame.myGame.time.events.add(1200, function () {
-            cardsAreMoving = false
+            if (!card.markForKill) {
+              cardsAreMoving = false
+            }
           })
         }
 
@@ -1243,6 +1248,7 @@
           }
           while (Card.cardArray.pop());
           Card.cardArray = new Array()
+          Card.items.removeAll(true)
         }
 
         BoardManager.resetBoard = function () {
@@ -1573,6 +1579,10 @@
         }
 
         Card.prototype.invertFrontColors = function () {
+          if (this.markForKill) {
+            return
+          }
+
           if (!this.invertedSprite) {
             this.createInvertedSprite()
           }
@@ -2209,6 +2219,10 @@
           SimpleGame.myGame.time.events.add(
             160 + 80 * idx,
             function () {
+              if (this.markForKill) {
+                return
+              }
+
               this.isMoving = true
               this.tweenComplete()
             },
@@ -2222,9 +2236,15 @@
 
         Card.prototype.tweenComplete = function () {
           if (this.tweenIdx === 9) {
-            SimpleGame.myGame.time.events.add(500, function () {
-              Card.initTweenFlag = false
-            })
+            SimpleGame.myGame.time.events.add(
+              500,
+              function () {
+                if (!this.markForKill) {
+                  Card.initTweenFlag = false
+                }
+              },
+              this
+            )
           }
           this.initTweenFlag = false
           this.isMoving = false
