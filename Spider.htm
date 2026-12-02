@@ -845,6 +845,29 @@
           }
         }
 
+        // the colour of the text as in the original: red, yellow, green, cyan, blue,
+        // magenta and back to red, all in ten seconds
+        Fireworks.getTextColor = function (time) {
+          var fround = Math.fround
+          var position = (time % 10000) * fround(0.0001) * 6
+          var step = Math.floor(position)
+          var up = fround(position) - step
+          var down = fround(1 - up)
+          var colors = [
+            [1, up, 0],
+            [down, 1, 0],
+            [0, 1, up],
+            [0, down, 1],
+            [up, 0, 1],
+            [1, 0, down],
+          ]
+          var red = Math.trunc(colors[step][0] * 255) & 0xff
+          var green = Math.trunc(colors[step][1] * 255) & 0xff
+          var blue = Math.trunc(colors[step][2] * 255) & 0xff
+
+          return (red << 16) | (green << 8) | blue
+        }
+
         Fireworks.NUM_PARTICLES = 100
         Fireworks.RAND_SCALE = Math.fround(1 / 32767)
         Fireworks.MS_TO_SECONDS = Math.fround(0.001)
@@ -860,7 +883,6 @@
 
       var GameWonAnim = (function () {
         function GameWonAnim(parent, x, y) {
-          this.colornum = 0
           this.loopEvent = SimpleGame.myGame.time.events.loop(10, this.update1, this)
 
           this.text = SimpleGame.myGame.make.bitmapText(
@@ -871,7 +893,7 @@
             51.5
           )
           this.text.height = 60
-          this.text.tint = 0xffffff
+          this.text.tint = Fireworks.getTextColor(0)
           this.text.anchor.set(0.5, 0.5)
 
           parent.add(this.text)
@@ -899,40 +921,11 @@
             return
           }
 
-          this.fireworks.update(
-            Math.floor(SimpleGame.myGame.time.now - this.startTime)
-          )
+          var time = Math.floor(SimpleGame.myGame.time.now - this.startTime)
+
+          this.text.tint = Fireworks.getTextColor(time)
+          this.fireworks.update(time)
           this.bitmap.dirty = true
-
-          var colors = [
-            [0, 167, 33],
-            [21, 86, 165],
-            [143, 29, 165],
-            [255, 0, 0],
-            [255, 255, 0],
-          ]
-          var color_speed = 300
-          this.colornum += 2
-          var t = this.colornum % (colors.length * color_speed)
-          var next =
-            Math.ceil(t / color_speed) < colors.length
-              ? Math.ceil(t / color_speed)
-              : 0
-          var previous = Math.floor(t / color_speed)
-          var dr = (colors[next][0] - colors[previous][0]) / color_speed
-          var dg = (colors[next][1] - colors[previous][1]) / color_speed
-          var db = (colors[next][2] - colors[previous][2]) / color_speed
-          var r = Math.floor(colors[previous][0] + dr * (t % color_speed))
-          var g = Math.floor(colors[previous][1] + dg * (t % color_speed))
-          var b = Math.floor(colors[previous][2] + db * (t % color_speed))
-          var color = this.rgb2hex(r, g, b)
-          this.colornum = this.colornum % 0xffffff
-          this.text.tint = color
-        }
-
-        GameWonAnim.prototype.rgb2hex = function (red, green, blue) {
-          var rgb = blue | (green << 8) | (red << 16)
-          return "0x" + (0x1000000 + rgb).toString(16).slice(1)
         }
         return GameWonAnim
       })()
