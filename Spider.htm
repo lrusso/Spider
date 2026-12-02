@@ -75,7 +75,7 @@
           score: "Score: ",
           moves: "Moves: ",
           win: "You Won!",
-          title: "Message",
+          title: "Spider",
           noDeal:
             "You are not allowed to deal a new row\nwhile there are any empty slots.",
           ok: "OK",
@@ -89,7 +89,7 @@
           score: "Puntuaci\xF3n: ",
           moves: "Manos: ",
           win: "\xA1Victoria!",
-          title: "Mensaje",
+          title: "Spider",
           noDeal:
             "No se puede repartir una nueva l\xEDnea\nmientras haya espacios disponibles.",
           ok: "Aceptar",
@@ -159,8 +159,7 @@
             date.setTime(date.getTime() + days * 24 * 60 * 60 * 1000)
             expires = "; expires=" + date.toUTCString() + "; SameSite=Lax"
           }
-          document.cookie =
-            name + "=" + (value || "") + expires + "; Secure; path=/"
+          document.cookie = name + "=" + (value || "") + expires + "; Secure; path=/"
         } catch (err) {}
       }
 
@@ -1513,7 +1512,7 @@
           this.cardImgFront.events.onInputUp.add(this.onCardImgFrontUp, this)
           this.cardImgBack = SimpleGame.myGame.make.sprite(-100, -100, "backside")
           this.cardImgBack.inputEnabled = true
-          this.cardImgBack.events.onInputDown.add(this.onCardImgBackDown, this)
+          this.cardImgBack.events.onInputUp.add(this.onCardImgBackUp, this)
           Card.items.add(this.cardImgFront)
           Card.items.add(this.cardImgBack)
           this.cardImgFront.anchor.set(0.5, 0.5)
@@ -1568,7 +1567,11 @@
           }
         }
 
-        Card.prototype.onCardImgBackDown = function () {
+        // as in the original, the row is dealt when the button is released
+        Card.prototype.onCardImgBackUp = function (sprite, pointer, isOver) {
+          if (!isOver) {
+            return
+          }
           if (Card.disableSelect || cardsAreMoving) {
             return
           }
