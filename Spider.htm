@@ -2248,9 +2248,6 @@
           CardUtil.droppedOnTableuSuccess = false
           CardUtil.checkIfDroppedOnTableu(card)
 
-          if (!CardUtil.droppedOnTableuSuccess) {
-            CardUtil.checkIfDroppedOnEmptyTableu(card)
-          }
           if (CardUtil.droppedOnTableuSuccess) {
             GameUI.moves++
             GameUI.addToScore(-1)
@@ -2505,34 +2502,6 @@
           return size
         }
 
-        CardUtil.checkIfDroppedOnEmptyTableu = function (card) {
-          var cardimgfrontX = card.cardImgFront.x
-          CardUtil.checkIfDroppedOnEmptyTableuCoords(card)
-          if (!CardUtil.droppedOnTableuSuccess) {
-            card.cardImgFront.x += 70
-            CardUtil.checkIfDroppedOnEmptyTableuCoords(card)
-          }
-          card.cardImgFront.x = cardimgfrontX
-        }
-
-        CardUtil.checkIfDroppedOnEmptyTableuCoords = function (card) {
-          var myTableuoIdx = Math.ceil(
-            (card.cardImgFront.x -
-              card.cardImgFront.width -
-              Card.CARD_TAB_POS_X_INIT) /
-              Card.CARD_TAB_POS_X_DELTA
-          )
-          if (myTableuoIdx < 0 || myTableuoIdx > 9) {
-            return
-          }
-          if (CardUtil.checkIfTabEmpty(myTableuoIdx)) {
-            CardUtil.dropOnEmptyTableu(card, myTableuoIdx)
-            CardUtil.droppedOnTableuSuccess = true
-            card.isMoving = true
-            BoardManager.sortImmediately()
-          }
-        }
-
         CardUtil.dropOnEmptyTableu = function (card, myTableuoIdx) {
           BoardManager.HintReset()
           CardUtil.uncoverTableu(card)
@@ -2556,45 +2525,54 @@
           return tabEmpty
         }
 
+        // same rule as the original: the cards go to the first column from the
+        // left that they touch and where the move is valid
         CardUtil.checkIfDroppedOnTableu = function (card) {
-          var arr = Card.cardArray
+          var width = card.cardImgFront.width
+          var height = card.cardImgFront.height
 
-          if (card.newX > card.cardImgFront.x) {
-            arr.sort(function (a, b) {
-              if (a.tableuIdx > b.tableuIdx) {
-                return -1
-              } else if (a.tableuIdx < b.tableuIdx) {
-                return 1
-              }
-              return 0
-            })
-          } else {
-            arr.sort(function (a, b) {
-              if (a.tableuIdx > b.tableuIdx) {
-                return 1
-              } else if (a.tableuIdx < b.tableuIdx) {
-                return -1
-              }
-              return 0
-            })
-          }
-          CardUtil.manageMultipleOverlaps(card)
-        }
-
-        CardUtil.manageMultipleOverlaps = function (card) {
+          // the area of the dragged cards
+          var left = card.cardImgFront.x
+          var top = card.cardImgFront.y
+          var bottom = top + height
           var arr = Card.cardArray
           var i = arr.length
-
           while (i-- > 0) {
             var c = arr[i]
+            if (
+              c.myState === Card.STATE_DRAGGED &&
+              c.cardImgFront.y + height > bottom
+            ) {
+              bottom = c.cardImgFront.y + height
+            }
+          }
 
-            if (CardUtil.overlapping(c.cardImgFront, card.cardImgFront)) {
-              if (arr[i].myState === Card.STATE_TABLEU) {
-                if (!CardUtil.droppedOnTableuSuccess) {
-                  CardUtil.droppedOnTableu(card, c)
-                }
+          for (var idx = 0; idx < BoardManager.NUM_TABLEU_COLUMNS; idx++) {
+            if (idx === card.tableuIdx) {
+              continue
+            }
+
+            // the top card of the column, or its first place when it is empty
+            var cardTableu = CardUtil.getCardOnTop(idx)
+            var x = Card.CARD_TAB_POS_X_INIT + idx * Card.CARD_TAB_POS_X_DELTA
+            var y = cardTableu ? cardTableu.cardImgFront.y : Card.CARD_TAB_POS_Y_INIT
+
+            if (
+              left < x + width &&
+              left + width > x &&
+              top < y + height &&
+              bottom > y
+            ) {
+              if (cardTableu) {
+                CardUtil.tryToPlaceonTableu(card, cardTableu)
+              } else {
+                CardUtil.dropOnEmptyTableu(card, idx)
+                CardUtil.droppedOnTableuSuccess = true
+                card.isMoving = true
+                BoardManager.sortImmediately()
               }
             }
+
             if (CardUtil.droppedOnTableuSuccess) {
               break
             }
@@ -2611,12 +2589,6 @@
             }
           }
           return null
-        }
-
-        CardUtil.droppedOnTableu = function (cardPlaced, cardTableu) {
-          if (CardUtil.isOnTableuTop(cardTableu)) {
-            return CardUtil.tryToPlaceonTableu(cardPlaced, cardTableu)
-          }
         }
 
         CardUtil.tryToPlaceonTableu = function (cardPlaced, cardTableu) {
@@ -2687,21 +2659,6 @@
               }
             }
           }
-        }
-
-        CardUtil.overlapping = function (rect1, rect2) {
-          if (rect1 === rect2) {
-            return false
-          }
-          if (
-            rect1.x < rect2.x + rect2.width + 1 &&
-            rect1.x + rect1.width + 1 > rect2.x &&
-            rect1.y < rect2.y + rect2.height + 1 &&
-            rect1.height + 1 + rect1.y > rect2.y
-          ) {
-            return true
-          }
-          return false
         }
 
         CardUtil.getCardImgName = function (suitidx, cardidx) {
