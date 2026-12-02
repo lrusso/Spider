@@ -75,6 +75,10 @@
           score: "Score: ",
           moves: "Moves: ",
           win: "You Won!",
+          title: "Message",
+          noDeal:
+            "You are not allowed to deal a new row\nwhile there are any empty slots.",
+          ok: "OK",
         },
         es: {
           new: "Nuevo juego",
@@ -85,6 +89,10 @@
           score: "Puntuaci\xF3n: ",
           moves: "Manos: ",
           win: "\xA1Victoria!",
+          title: "Mensaje",
+          noDeal:
+            "No se puede repartir una nueva l\xEDnea\nmientras haya espacios disponibles.",
+          ok: "Aceptar",
         },
       }
 
@@ -2984,8 +2992,89 @@
         return CardUtil
       })()
 
+      // same message as the original windows spider (spider.exe)
       var CannotUncoverStock = (function () {
-        function CannotUncoverStock() {}
+        function CannotUncoverStock() {
+          showRestartGame = false
+
+          var firstChild = GameUI.promptLayer.children.length
+
+          var close = function () {
+            showRestartGame = true
+            GameUI.promptLayer.removeBetween(
+              firstChild,
+              GameUI.promptLayer.children.length - 1,
+              true
+            )
+          }
+
+          SimpleGame.myGame.renderer.renderSession.roundPixels = true
+
+          this.blackbg = SimpleGame.myGame.make.graphics(0, 0)
+          this.blackbg.beginFill(0xffffff)
+          this.blackbg.drawRect(0, 0, 880, 600)
+          this.blackbg.endFill()
+          this.blackbg.alpha = 0.000001
+          this.blackbg.inputEnabled = true
+          GameUI.promptLayer.add(this.blackbg)
+
+          this.menuBG = SimpleGame.myGame.add.sprite(0, 0, "prompt_rest")
+          this.menuBG.x = (SimpleGame.myGame.width - this.menuBG.width) * 0.5
+          this.menuBG.y = -20
+          GameUI.promptLayer.add(this.menuBG)
+
+          this.titleText = SimpleGame.myGame.make.bitmapText(
+            0,
+            0,
+            "ArialBlackWhite",
+            t("title"),
+            15
+          )
+          this.titleText.tint = 0xffffff
+          this.titleText.x = this.menuBG.x + this.menuBG.width * 0.5 - 160 + 5
+          this.titleText.y = this.menuBG.y + 222
+          GameUI.promptLayer.add(this.titleText)
+
+          // the message, centered between the title bar and the button
+          var lines = t("noDeal").split("\n")
+          for (var i = 0; i < lines.length; i++) {
+            var line = SimpleGame.myGame.make.bitmapText(
+              0,
+              0,
+              "ArialWhite",
+              lines[i],
+              14.3
+            )
+            line.tint = 0x000000
+            line.anchor.set(0.5, 0.5)
+            line.x = this.menuBG.x + this.menuBG.width * 0.5
+            line.y = this.menuBG.y + 303 + (i - (lines.length - 1) / 2) * 24
+            GameUI.promptLayer.add(line)
+          }
+
+          new ButtonWithOverState(
+            GameUI.promptLayer,
+            "prompt_button",
+            "prompt_button_over",
+            this.menuBG.x + (this.menuBG.width - 86) * 0.5,
+            this.menuBG.y + 360,
+            close
+          )
+
+          this.buttonText = SimpleGame.myGame.make.bitmapText(
+            0,
+            0,
+            "ArialWhite",
+            t("ok"),
+            14.3
+          )
+          this.buttonText.tint = 0x000000
+          this.buttonText.anchor.set(0.5, 0.5)
+          this.buttonText.x = this.menuBG.x + this.menuBG.width * 0.5
+          // the letters are drawn 2 pixels above the middle of their line
+          this.buttonText.y = this.menuBG.y + 360 + 12 + 2
+          GameUI.promptLayer.add(this.buttonText)
+        }
         return CannotUncoverStock
       })()
 
