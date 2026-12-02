@@ -92,7 +92,7 @@
       var GET_APP_STRING = APP_STRINGS[USER_LANG] || APP_STRINGS["en"]
 
       function t(stringName) {
-        return GET_APP_STRING[stringName] || ""
+        return GET_APP_STRING[stringName]
       }
 
       var showRestartGame = true
@@ -420,9 +420,6 @@
 
             GameUI.promptLayer.removeAll(true)
             new NewGamePrompt()
-          } else {
-            GameUI.reinitData()
-            BoardManager.InitializeBoard()
           }
         }
 
@@ -1163,11 +1160,6 @@
         }
 
         Card.prototype.update = function () {
-          if (this.markForKill) {
-            this.remove()
-            return
-          }
-
           if (this.selectedFlag) {
             if (Math.abs(this.lastSelectedPosX - this.cardImgFront.x) > 10) {
               this.autoclickEnabled = false
@@ -1260,14 +1252,7 @@
             this.onCardImgFrontUp()
           }
 
-          if (
-            this.myState !== Card.STATE_STOCK &&
-            this.myState !== Card.STATE_FOUNDATION &&
-            this.cardImgFront.scale.x < 1
-          ) {
-            this.cardImgFront.scale.x += 0.02
-            this.cardImgFront.scale.y += 0.02
-          } else if (this.myState !== Card.STATE_FOUNDATION) {
+          if (this.myState !== Card.STATE_FOUNDATION) {
             this.cardImgFront.scale.x = 1
             this.cardImgFront.scale.y = 1
           }
@@ -1744,10 +1729,6 @@
             },
             this
           )
-
-          if (!CardUtil.isOnTableuTop(this)) {
-            this.cardImgBack.visible = true
-          }
         }
 
         Card.prototype.tweenComplete = function () {
@@ -1878,16 +1859,10 @@
               return null
             }
 
-            if (c.myState !== Card.STATE_TABLEU) {
-              continue
-            }
-
             if (CardUtil.isOnTableuTop(c)) {
               return c
             }
           } while (c)
-
-          return null
         }
 
         CardUtil.returnUnplacedTabCards = function () {
@@ -2294,8 +2269,7 @@
             if (arr[i].myState === Card.STATE_TABLEU) {
               if (arr[i].tableuIdx === cardPlaced.tableuIdx) {
                 if (arr[i].tableuPosition + 1 === cardPlaced.tableuPosition) {
-                  if (arr[i].flipcard()) {
-                  }
+                  arr[i].flipcard()
                 }
               }
             }
