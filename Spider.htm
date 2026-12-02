@@ -659,7 +659,11 @@
 
           var soundImage = soundEnabled ? "soundOn" : "soundOff"
 
-          GameUI.buttonSoundShadow = SimpleGame.myGame.add.sprite(83, 545, soundImage)
+          GameUI.buttonSoundShadow = SimpleGame.myGame.add.sprite(
+            83,
+            545,
+            soundImage
+          )
           GameUI.buttonSoundShadow.anchor.set(0.5)
           GameUI.buttonSoundShadow.tint = 0x000000
           GameUI.buttonSoundShadow.alpha = 0.7
@@ -1252,25 +1256,28 @@
           BoardManager.sortImmediately()
           BoardManager.initialTween()
           GameUI.reinitData()
+          Card.disableSelect = false
           cardsAreMoving = true
-          var card = Card.cardArray[0]
-          SimpleGame.myGame.time.events.add(1200, function () {
-            if (!card.markForKill) {
-              cardsAreMoving = false
-            }
-          })
         }
 
+        // as in the original, the cards go one at a time from the stock
         BoardManager.initialTween = function () {
           var arr = Card.cardArray
           var i = arr.length
           var initTweenIdx = 0
+          var cards = []
           while (i-- > 0) {
             var c = arr[i]
             if (c.myState === Card.STATE_TABLEU && c.turned) {
               c.initTween(initTweenIdx++)
+              cards[c.tableuIdx] = c
             }
           }
+
+          for (var j = 0; j < cards.length; j++) {
+            cards[j].nextCard = cards[j + 1]
+          }
+          cards[0].initTweenStart()
         }
 
         BoardManager.removeAllCards = function () {
@@ -1288,7 +1295,11 @@
 
         BoardManager.update = function () {
           BoardManager.sort()
-          if (BoardManager.checkForGameOver() && GameUI.gameStarted) {
+          if (
+            !cardsAreMoving &&
+            BoardManager.checkForGameOver() &&
+            GameUI.gameStarted
+          ) {
             new GameWonPrompt2()
           }
         }
@@ -1358,8 +1369,13 @@
                 if (c.foundationPosition < 0) {
                   c.foundationPosition = 12
                 }
-                c.cardImgFront.z =
-                  10000 + c.foundationPosition + 13 * c.foundationIdx
+                if (c.initFoundationTweenFlag) {
+                  c.cardImgFront.z =
+                    20000 + 12 - c.foundationPosition + 13 * c.foundationIdx
+                } else {
+                  c.cardImgFront.z =
+                    10000 + c.foundationPosition + 13 * c.foundationIdx
+                }
               }
             }
           }
@@ -1401,7 +1417,7 @@
             var card = Card.cardArray[i]
             card.tableuIdx = tableuIdx
             card.tableuPosition = tableuPosition
-            card.setToTableu(true)
+            card.setToTableu()
             card.setTableuZCoords()
             if (CardUtil.isOnTableuTop(card)) {
               card.cardImgBack.visible = false
@@ -1419,7 +1435,7 @@
           while (i-- > 0) {
             var c = arr[i]
             if (c.myState === Card.STATE_TABLEU) {
-              c.setToTableu(true)
+              c.setToTableu()
             }
           }
         }
@@ -1540,7 +1556,7 @@
         }
 
         Card.prototype.onCardImgBackDown = function () {
-          if (Card.disableSelect) {
+          if (Card.disableSelect || cardsAreMoving) {
             return
           }
           if (this.myState !== Card.STATE_STOCK) {
@@ -1548,15 +1564,6 @@
           }
           if (CardUtil.canUncoverStock()) {
             cardsAreMoving = true
-            SimpleGame.myGame.time.events.add(
-              1000,
-              function () {
-                if (!this.markForKill) {
-                  cardsAreMoving = false
-                }
-              },
-              this
-            )
             CardUtil.uncoverStock(this.stockPosition)
             GameUI.gameStarted = true
           } else {
@@ -1641,7 +1648,7 @@
                 100
               )
               this.cardImgFront.events.onInputUp.add(this.onCardImgFrontUp, this)
-              this.setToTableu(true)
+              this.setToTableu()
               Card.items.add(this.cardImgFront)
               var arr = Card.cardArray
               var i = arr.length
@@ -1649,7 +1656,7 @@
                 var c = arr[i]
                 if (c.myState === Card.STATE_DRAGGED) {
                   Card.items.add(c.cardImgFront)
-                  c.setToTableu(true)
+                  c.setToTableu()
                 }
               }
               this.cardImgFront.anchor.set(0.5, 0.5)
@@ -1724,45 +1731,63 @@
         }
 
         Card.prototype.updateFoundation = function () {
-          if (!this.initFoundationTweenFlag) {
-            this.initFoundationTweenFlag = true
-            this.cardImgFront.z += 10000
-            if (this.cardIdx === CardUtil.CARD_IDX_K) {
-              this.cardImgFront.z += 100000
-            }
-          } else {
-            this.cardImgBack.position.set(this.cardImgFront.x, this.cardImgFront.y)
-            return
-          }
+          this.cardImgBack.position.set(this.cardImgFront.x, this.cardImgFront.y)
+        }
 
-          SimpleGame.myGame.add
-            .tween(this.cardImgFront.scale)
-            .to(
-              { x: Card.FOUNDATION_SCALE, y: Card.FOUNDATION_SCALE },
-              200,
-              Phaser.Easing.Default,
-              true
-            )
-          SimpleGame.myGame.add
-            .tween(this.cardImgFront)
-            .to({ y: Card.CARD_FOUND_POS_Y_INIT }, 200, Phaser.Easing.Default, true)
-          SimpleGame.myGame.add
-            .tween(this.cardImgFront)
-            .to(
-              {
-                x:
-                  Card.CARD_FOUND_POS_X_INIT +
-                  Card.CARD_FOUND_POS_X_DELTA * this.foundationIdx,
-              },
-              200,
-              Phaser.Easing.Default,
-              true
-            )
-            .onComplete.add(function () {
-              if (this.cardIdx !== CardUtil.CARD_IDX_K) {
-                this.cardImgFront.y = 1000
+        // same movement as the original: a straight line that takes 100 ms
+        Card.prototype.animateTo = function (x, y, callback) {
+          var fromX = this.cardImgFront.x
+          var fromY = this.cardImgFront.y
+          var startTime = SimpleGame.myGame.time.now
+
+          var loopEvent = SimpleGame.myGame.time.events.loop(
+            10,
+            function () {
+              if (this.markForKill) {
+                SimpleGame.myGame.time.events.remove(loopEvent)
+                return
               }
-            }, this)
+
+              var time = SimpleGame.myGame.time.now - startTime
+              if (time <= 100) {
+                this.cardImgFront.x = fromX + Math.trunc((x - fromX) * time * 0.01)
+                this.cardImgFront.y = fromY + Math.trunc((y - fromY) * time * 0.01)
+                return
+              }
+
+              this.cardImgFront.x = x
+              this.cardImgFront.y = y
+              SimpleGame.myGame.time.events.remove(loopEvent)
+              callback.call(this)
+            },
+            this
+          )
+        }
+
+        // as in the original, the sound is played when the card arrives
+        Card.prototype.moveToFoundation = function () {
+          this.initFoundationTweenFlag = true
+          this.cardImgFront.z =
+            20000 + 12 - this.foundationPosition + 13 * this.foundationIdx
+          Card.items.sort()
+
+          this.animateTo(
+            Card.CARD_FOUND_POS_X_INIT +
+              Card.CARD_FOUND_POS_X_DELTA * this.foundationIdx,
+            Card.CARD_FOUND_POS_Y_INIT,
+            function () {
+              playSound("deal")
+
+              if (this.nextCard) {
+                this.nextCard.moveToFoundation()
+              } else {
+                cardsAreMoving = false
+                CardUtil.uncoverTableu(this)
+                BoardManager.sort()
+                CardUtil.tryToPlaceCardsOnFoundation()
+              }
+            }
+          )
         }
 
         Card.prototype.updateDragged = function () {
@@ -1793,15 +1818,12 @@
             )
           } else {
             this.cardImgBack.position.set(
-              Card.CARD_STOCK_POSITION_X_INIT + 0 * Card.CARD_STOCK_POSITION_X_DELTA,
+              Card.CARD_STOCK_POSITION_X_INIT +
+                this.stockPosition * Card.CARD_STOCK_POSITION_X_DELTA,
               Card.CARD_STOCK_POSITION_Y_INIT
             )
           }
           this.cardImgFront.position.set(this.cardImgBack.x, this.cardImgBack.y)
-        }
-
-        Card.prototype.manageInvalidMovingStackSelection = function () {
-          this.peekedFlag = true
         }
 
         Card.prototype.onCardImgFrontDown = function () {
@@ -1830,7 +1852,6 @@
             return
           }
           if (!CardUtil.isValidMoveStack(this)) {
-            this.manageInvalidMovingStackSelection()
             return
           }
 
@@ -1890,10 +1911,6 @@
         }
 
         Card.prototype.onCardImgFrontUp = function () {
-          if (this.peekedFlag) {
-            this.peekedFlag = false
-          }
-
           if (!this.selectedFlag) {
             return
           }
@@ -1934,11 +1951,7 @@
           }
         }
 
-        Card.prototype.setToTableu = function (immediately) {
-          if (immediately === void 0) {
-            immediately = false
-          }
-
+        Card.prototype.setToTableu = function () {
           var closedCardsDelta = 21
           var firstTurnedCardIdx = CardUtil.getFirstTurnedCardIdx(this.tableuIdx)
           var newX =
@@ -1971,11 +1984,6 @@
             this.isMoving = false
           }
 
-          var peekedPosition = CardUtil.getPeekedPosition(this.tableuIdx)
-          var peekDelta = this.tableuPosition - peekedPosition
-          if (peekedPosition < 0) {
-            peekDelta = -1
-          }
           var deltaMultiplier = 1.8
           var deltaReducer = 0.961
 
@@ -1983,24 +1991,12 @@
           if (maxIdx > 14) {
             var delta = maxIdx - 14
             if (firstTurnedCardIdx <= this.tableuPosition) {
-              if (peekDelta > 0) {
-                var newY =
-                  Card.CARD_TAB_POS_Y_INIT +
-                  firstTurnedCardIdx *
-                    (Card.CARD_TAB_POS_Y_DELTA - closedCardsDelta) +
-                  deltaMultiplier * delta * Math.pow(deltaReducer, delta) +
-                  (this.tableuPosition - firstTurnedCardIdx) *
-                    (Card.CARD_TAB_POS_Y_DELTA -
-                      deltaMultiplier * delta * Math.pow(deltaReducer, delta))
-              } else {
-                var newY =
-                  Card.CARD_TAB_POS_Y_INIT +
-                  firstTurnedCardIdx *
-                    (Card.CARD_TAB_POS_Y_DELTA - closedCardsDelta) +
-                  (this.tableuPosition - firstTurnedCardIdx) *
-                    (Card.CARD_TAB_POS_Y_DELTA -
-                      deltaMultiplier * delta * Math.pow(deltaReducer, delta))
-              }
+              var newY =
+                Card.CARD_TAB_POS_Y_INIT +
+                firstTurnedCardIdx * (Card.CARD_TAB_POS_Y_DELTA - closedCardsDelta) +
+                (this.tableuPosition - firstTurnedCardIdx) *
+                  (Card.CARD_TAB_POS_Y_DELTA -
+                    deltaMultiplier * delta * Math.pow(deltaReducer, delta))
             } else {
               var newY =
                 Card.CARD_TAB_POS_Y_INIT +
@@ -2016,23 +2012,8 @@
 
           newY = Math.round(newY)
           this.newY = newY
-          if (immediately) {
-            this.cardImgFront.x = newX
-            this.cardImgFront.y = newY
-          } else {
-            var deltaX = (newX - this.cardImgFront.x) * 0.4
-            var deltaY = (newY - this.cardImgFront.y) * 0.4
-            if (Math.abs(deltaX) < 20) {
-              this.cardImgFront.x = newX
-            } else {
-              this.cardImgFront.x += deltaX
-            }
-            if (Math.abs(deltaY) < 20) {
-              this.cardImgFront.y = newY
-            } else {
-              this.cardImgFront.y += deltaY
-            }
-          }
+          this.cardImgFront.x = newX
+          this.cardImgFront.y = newY
 
           if (
             Math.abs(newX - this.cardImgFront.x) < 0.3 &&
@@ -2056,50 +2037,49 @@
           this.myState = Card.STATE_TABLEU
         }
 
+        // as in the original, the pile disappears and its cards go one at a time
         Card.prototype.setFromStockToTabStart = function (myTabIdx) {
           this.myTabIdx = myTabIdx
           this.cardImgBack.visible = false
-          this.cardImgFront.visible = true
+          this.cardImgFront.visible = false
           this.myState = Card.STATE_STOCK_TO_TAB
-          SimpleGame.myGame.time.events.add(
-            myTabIdx * 80,
-            this.setFromStockToTab,
-            this
-          )
           this.flipcard()
           this.updateStock()
           this.cardImgFront.z = 10000 - myTabIdx
         }
 
         Card.prototype.setFromStockToTab = function () {
-          if (this.markForKill) {
-            return
-          }
-
           BoardManager.HintReset()
           this.tableuPosition = 1 + CardUtil.getMaxTableuPosition(this.myTabIdx)
           this.myState = Card.STATE_TABLEU
           this.tableuIdx = this.myTabIdx
-          SimpleGame.myGame.time.events.add(
-            100,
-            function () {
-              if (this.myState === Card.STATE_TABLEU && !this.markForKill) {
-                this.setToTableu()
-                playSound("deal")
-              }
-            },
-            this
-          )
           this.flipcard()
-          this.cardImgFront.z = 1000
+
+          // getting the place of the card in its column
+          this.setToTableu()
+
+          this.initTweenFlag = true
+          this.isMoving = true
+          this.cardImgFront.z = 2000
           this.cardImgFront.x =
             Card.CARD_STOCK_POSITION_X_INIT +
             this.stockPosition * Card.CARD_STOCK_POSITION_X_DELTA
           this.cardImgFront.y = Card.CARD_STOCK_POSITION_Y_INIT
           Card.items.add(this.cardImgFront)
-          if (this.myTabIdx === BoardManager.NUM_TABLEU_COLUMNS - 1) {
-            CardUtil.tryToPlaceCardsOnFoundation()
-          }
+
+          this.animateTo(this.newX, this.newY, function () {
+            this.initTweenFlag = false
+            this.isMoving = false
+            playSound("deal")
+
+            if (this.nextCard) {
+              this.nextCard.setFromStockToTab()
+            } else {
+              Card.disableSelect = false
+              cardsAreMoving = false
+              CardUtil.tryToPlaceCardsOnFoundation()
+            }
+          })
         }
 
         Card.prototype.flipcard = function () {
@@ -2134,27 +2114,21 @@
           this.initTweenFlag = true
           this.tweenIdx = idx
           Card.initTweenFlag = true
-          idx = this.tableuIdx * 6 + this.tableuPosition
-          idx = this.tableuPosition * 10 + this.tableuIdx
-          idx = this.tableuIdx
           this.cardImgBack.x = this.cardImgFront.x
           this.cardImgBack.y = this.cardImgFront.y
-          this.cardImgFront.y += +650
-          this.cardImgBack.y += +650
-          this.cardImgBack.x = this.cardImgFront.x = 880
+          this.cardImgFront.visible = false
+        }
 
-          SimpleGame.myGame.time.events.add(
-            160 + 80 * idx,
-            function () {
-              if (this.markForKill) {
-                return
-              }
+        Card.prototype.initTweenStart = function () {
+          this.isMoving = true
+          this.cardImgFront.visible = true
+          this.cardImgFront.z = 2000
+          this.cardImgFront.x =
+            Card.CARD_STOCK_POSITION_X_INIT + 5 * Card.CARD_STOCK_POSITION_X_DELTA
+          this.cardImgFront.y = Card.CARD_STOCK_POSITION_Y_INIT
+          Card.items.sort()
 
-              this.isMoving = true
-              this.tweenComplete()
-            },
-            this
-          )
+          this.animateTo(this.newX, this.newY, this.tweenComplete)
         }
 
         Card.prototype.tweenComplete = function () {
@@ -2174,6 +2148,12 @@
           Card.items.add(this.cardImgFront)
           Card.items.add(this.cardImgBack)
           playSound("deal")
+
+          if (this.nextCard) {
+            this.nextCard.initTweenStart()
+          } else {
+            cardsAreMoving = false
+          }
         }
 
         Card.prototype.remove = function () {
@@ -2210,7 +2190,6 @@
           }
         }
 
-        Card.FOUNDATION_SCALE = 1
         Card.CARD_STOCK_POSITION_X_INIT = 775 + 60 - 2
         Card.CARD_STOCK_POSITION_Y_INIT = 513
         Card.CARD_STOCK_POSITION_X_DELTA = -15
@@ -2319,34 +2298,38 @@
         }
 
         CardUtil.tryToPlaceCardsOnFoundation = function () {
-          SimpleGame.myGame.time.events.add(250, function () {
-            var stack = CardUtil.getCompletedStack()
-            if (!stack) {
-              return
+          var stack = CardUtil.getCompletedStack()
+          if (!stack) {
+            return
+          }
+
+          BoardManager.HintReset()
+          GameUI.score++
+          cardsAreMoving = true
+
+          var freeFoundPos = CardUtil.getFreeFoundationIdx()
+
+          // the cards start from their place in the column
+          var i = stack.length
+          while (i-- > 0) {
+            stack[i].setToTableu()
+          }
+
+          // as in the original, the cards go one at a time, from ace to king
+          var i = stack.length
+          while (i-- > 0) {
+            var c = stack[i]
+            c.myState = Card.STATE_FOUNDATION
+            c.foundationIdx = freeFoundPos
+            c.foundationPosition = 11 - c.cardIdx
+            if (c.foundationPosition < 0) {
+              c.foundationPosition = 12
             }
+            c.nextCard = stack[i - 1]
+          }
 
-            BoardManager.HintReset()
-            GameUI.score++
-            playSound("deal")
-
-            var freeFoundPos = CardUtil.getFreeFoundationIdx()
-
-            var i = stack.length
-            while (i-- > 0) {
-              var c = stack[i]
-              c.myState = Card.STATE_FOUNDATION
-              c.foundationIdx = freeFoundPos
-              c.foundationPosition = 11 - c.cardIdx
-              if (c.foundationPosition < 0) {
-                c.foundationPosition = 12
-              }
-            }
-
-            CardUtil.lowerCardsAboveStack(c)
-            CardUtil.uncoverTableu(c)
-            BoardManager.sort()
-            CardUtil.tryToPlaceCardsOnFoundation()
-          })
+          CardUtil.lowerCardsAboveStack(c)
+          stack[stack.length - 1].moveToFoundation()
         }
 
         // cards dealt on top of a completed stack take its place once it is removed
@@ -2417,18 +2400,6 @@
           }
         }
 
-        CardUtil.getPeekedPosition = function (tabidx) {
-          var arr = Card.cardArray
-          var i = arr.length
-          while (i-- > 0) {
-            var c = arr[i]
-            if (c.tableuIdx === tabidx && c.peekedFlag) {
-              return c.tableuPosition
-            }
-          }
-          return -1
-        }
-
         CardUtil.isCardIdxFollowing = function (card1, card2, respectSuit) {
           if (respectSuit === void 0) {
             respectSuit = false
@@ -2485,6 +2456,7 @@
 
           var arr = Card.cardArray
           var i = arr.length
+          var cards = []
           while (i-- > 0) {
             var c = arr[i]
             if (c.myState === Card.STATE_STOCK && stockPos === c.stockPosition) {
@@ -2492,15 +2464,17 @@
               c.cardImgFront.y = 60
               c.cardImgFront.x = 30
               c.setFromStockToTabStart(myTabIdx)
+              cards[myTabIdx] = c
             }
           }
 
           CardUtil.getMaxTableuPosition(0)
           Card.disableSelect = true
-          SimpleGame.myGame.time.events.add(450, function () {
-            Card.disableSelect = false
-            CardUtil.tryToPlaceCardsOnFoundation()
-          })
+
+          for (var j = 0; j < cards.length; j++) {
+            cards[j].nextCard = cards[j + 1]
+          }
+          cards[0].setFromStockToTab()
         }
 
         CardUtil.getMaxTableuPosition = function (idx) {
@@ -2656,7 +2630,7 @@
           cardPlaced.tableuIdx = cardTableu.tableuIdx
           cardPlaced.tableuPosition = cardTableu.tableuPosition + 1
           cardPlaced.selectedFlag = false
-          cardPlaced.setToTableu(true)
+          cardPlaced.setToTableu()
 
           Card.items.add(cardPlaced.cardImgFront)
 
