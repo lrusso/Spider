@@ -634,16 +634,14 @@
             0
           )
           GameUI.buttonSound.onInputUp.add(function () {
-            if (showRestartGame) {
-              soundEnabled = !soundEnabled
-              if (!soundEnabled && soundPlaying) {
-                soundPlaying.pause()
-              }
-
-              var image = soundEnabled ? "soundOn" : "soundOff"
-              GameUI.buttonSoundShadow.loadTexture(image)
-              GameUI.buttonSound.loadTexture(image)
+            soundEnabled = !soundEnabled
+            if (!soundEnabled && soundPlaying) {
+              soundPlaying.pause()
             }
+
+            var image = soundEnabled ? "soundOn" : "soundOff"
+            GameUI.buttonSoundShadow.loadTexture(image)
+            GameUI.buttonSound.loadTexture(image)
           }, this)
           GameUI.buttonSound.visible = false
         }
