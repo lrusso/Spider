@@ -614,7 +614,12 @@
           GameUI.hintBigBut.drawRect(340, 460, 200, 105)
           GameUI.hintBigBut.endFill()
           GameUI.hintBigBut.inputEnabled = true
-          GameUI.hintBigBut.events.onInputDown.add(BoardManager.Hint, this)
+          // as in the original, the hint is shown when the button is released
+          GameUI.hintBigBut.events.onInputUp.add(function (sprite, pointer, isOver) {
+            if (isOver) {
+              BoardManager.Hint()
+            }
+          }, this)
           GameUI.uiLayer.add(GameUI.hintBigBut)
           GameUI.hintBigBut.alpha = 0.01
           GameUI.hintBigBut.input.useHandCursor = true
