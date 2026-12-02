@@ -1043,6 +1043,10 @@
             return
           }
 
+          if (BoardManager.hintShowing) {
+            return
+          }
+
           if (!BoardManager.moveListValid) {
             BoardManager.BuildMoveList()
             BoardManager.SortMoveList()
@@ -1054,17 +1058,25 @@
 
           var move = BoardManager.GetNextMoveRecord()
 
+          BoardManager.hintShowing = true
+
           move.cardFrom.invertFrontColors()
 
-          if (move.cardTo) {
-            SimpleGame.myGame.time.events.add(
-              Consts.timeToHint,
-              function () {
+          SimpleGame.myGame.time.events.add(
+            Consts.timeToHint,
+            function () {
+              if (move.cardTo) {
                 move.cardTo.invertFrontColors()
-              },
-              this
-            )
-          } else {
+              }
+
+              SimpleGame.myGame.time.events.add(Consts.timeToHint, function () {
+                BoardManager.hintShowing = false
+              })
+            },
+            this
+          )
+
+          if (!move.cardTo) {
             BoardManager.HintEmptyColumn(move.tabTo, move.cardFrom)
           }
         }
@@ -1500,6 +1512,7 @@
         BoardManager.moveList = new Array()
         BoardManager.moveListIdx = 0
         BoardManager.moveListValid = false
+        BoardManager.hintShowing = false
         return BoardManager
       })()
 
