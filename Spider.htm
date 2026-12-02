@@ -704,8 +704,13 @@
           GameUI.gameStarted = true
         }
 
+        // as in the original, the score never goes below zero
+        GameUI.addToScore = function (points) {
+          GameUI.score = Math.max(0, GameUI.score + points)
+        }
+
         GameUI.update = function () {
-          GameUI.scoreTotal = GameUI.score + 100 * CardUtil.getFreeFoundationIdx()
+          GameUI.scoreTotal = GameUI.score
 
           GameUI.scoreTxt.text = t("score") + GameUI.scoreTotal
           GameUI.scoreTxtBold.text = t("score") + GameUI.scoreTotal
@@ -1781,6 +1786,7 @@
               if (this.nextCard) {
                 this.nextCard.moveToFoundation()
               } else {
+                GameUI.addToScore(100)
                 cardsAreMoving = false
                 CardUtil.uncoverTableu(this)
                 BoardManager.sort()
@@ -2239,9 +2245,7 @@
           }
           if (CardUtil.droppedOnTableuSuccess) {
             GameUI.moves++
-            SimpleGame.myGame.time.events.add(150, function () {
-              GameUI.score--
-            })
+            GameUI.addToScore(-1)
           }
         }
 
@@ -2304,7 +2308,6 @@
           }
 
           BoardManager.HintReset()
-          GameUI.score++
           cardsAreMoving = true
 
           var freeFoundPos = CardUtil.getFreeFoundationIdx()
@@ -2442,7 +2445,6 @@
 
         CardUtil.uncoverStock = function (stockPos) {
           BoardManager.HintReset()
-          GameUI.score--
 
           var arr = Card.cardArray
           var i = arr.length
