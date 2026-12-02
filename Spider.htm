@@ -582,7 +582,6 @@
 
         GameUI.reinitData = function () {
           GameUI.score = 500
-          GameUI.time = 0
           GameUI.moves = 0
           GameUI.scoreTotal = GameUI.score
           GameUI.gameStarted = true
@@ -590,16 +589,6 @@
 
         GameUI.update = function () {
           GameUI.scoreTotal = GameUI.score + 100 * CardUtil.getFreeFoundationIdx()
-
-          var bonus = 750 - GameUI.time
-          if (bonus < 0) {
-            bonus = 0
-          }
-
-          var currentTime = GameUI.gameTime - GameUI.time
-          if (currentTime <= 0) {
-            currentTime = 0
-          }
 
           GameUI.scoreTxt.text = t("score") + GameUI.scoreTotal
           GameUI.scoreTxtBold.text = t("score") + GameUI.scoreTotal
@@ -662,160 +651,6 @@
           return "0x" + (0x1000000 + rgb).toString(16).slice(1)
         }
         return GameWonAnim
-      })()
-
-      var BoardData = (function () {
-        function BoardData() {
-          this.stockPile = new Array()
-          this.foundationPile = new Array()
-          this.foundationPile[0] = new Array()
-          this.foundationPile[1] = new Array()
-          this.foundationPile[2] = new Array()
-          this.foundationPile[3] = new Array()
-          this.foundationPile[4] = new Array()
-          this.foundationPile[5] = new Array()
-          this.foundationPile[6] = new Array()
-          this.foundationPile[7] = new Array()
-          this.tableuPile = new Array()
-          this.tableuPile[0] = new Array()
-          this.tableuPile[1] = new Array()
-          this.tableuPile[2] = new Array()
-          this.tableuPile[3] = new Array()
-          this.tableuPile[4] = new Array()
-          this.tableuPile[5] = new Array()
-          this.tableuPile[6] = new Array()
-          this.tableuPile[7] = new Array()
-          this.tableuPile[8] = new Array()
-          this.tableuPile[9] = new Array()
-        }
-
-        BoardData.prototype.addToBdata = function (card) {
-          var cardData = new CardData(
-            card.suitIdx,
-            card.cardIdx,
-            card.turned,
-            card.deckIdx
-          )
-          if (card.myState === Card.STATE_STOCK) {
-            this.stockPile[card.myStockIdx] = cardData
-          } else if (card.myState === Card.STATE_TABLEU) {
-            this.tableuPile[card.tableuIdx][card.tableuPosition] = cardData
-          } else if (card.myState === Card.STATE_FOUNDATION) {
-            this.foundationPile[card.foundationIdx][card.foundationPosition] =
-              cardData
-          }
-        }
-
-        BoardData.isBdataChanged = function (data1, data2) {
-          if (
-            !this.isArrayIdentical(data1.foundationPile[0], data2.foundationPile[0])
-          ) {
-            return true
-          }
-          if (
-            !this.isArrayIdentical(data1.foundationPile[1], data2.foundationPile[1])
-          ) {
-            return true
-          }
-          if (
-            !this.isArrayIdentical(data1.foundationPile[2], data2.foundationPile[2])
-          ) {
-            return true
-          }
-          if (
-            !this.isArrayIdentical(data1.foundationPile[3], data2.foundationPile[3])
-          ) {
-            return true
-          }
-          if (
-            !this.isArrayIdentical(data1.foundationPile[4], data2.foundationPile[4])
-          ) {
-            return true
-          }
-          if (
-            !this.isArrayIdentical(data1.foundationPile[5], data2.foundationPile[5])
-          ) {
-            return true
-          }
-          if (
-            !this.isArrayIdentical(data1.foundationPile[6], data2.foundationPile[6])
-          ) {
-            return true
-          }
-          if (
-            !this.isArrayIdentical(data1.foundationPile[7], data2.foundationPile[7])
-          ) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[0], data2.tableuPile[0])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[1], data2.tableuPile[1])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[2], data2.tableuPile[2])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[3], data2.tableuPile[3])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[4], data2.tableuPile[4])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[5], data2.tableuPile[5])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[6], data2.tableuPile[6])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[7], data2.tableuPile[7])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[8], data2.tableuPile[8])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.tableuPile[9], data2.tableuPile[9])) {
-            return true
-          }
-          if (!this.isArrayIdentical(data1.stockPile, data2.stockPile)) {
-            return true
-          }
-          return false
-        }
-
-        BoardData.isArrayIdentical = function (arr1, arr2) {
-          if (arr1.length !== arr2.length) {
-            return false
-          }
-
-          var i = arr1.length
-          while (i-- > 0) {
-            if (!arr1[i] || !arr2[i]) {
-              return false
-            }
-            if (
-              arr1[i].deckIdx !== arr2[i].deckIdx ||
-              arr1[i].cardIdx !== arr2[i].cardIdx ||
-              arr1[i].suitIdx !== arr2[i].suitIdx ||
-              arr1[i].turned !== arr2[i].turned
-            ) {
-              return false
-            }
-          }
-          return true
-        }
-
-        return BoardData
-      })()
-
-      var CardData = (function () {
-        function CardData(suitIdx, cardIdx, turned, deckIdx) {
-          this.turned = turned
-          this.cardIdx = cardIdx
-          this.suitIdx = suitIdx
-          this.deckIdx = deckIdx
-        }
-        return CardData
       })()
 
       var BoardManager = (function () {
@@ -1009,11 +844,9 @@
         BoardManager.InitializeBoard = function () {
           BoardManager.HintReset()
           BoardManager.removeAllCards()
-          BoardData.boardDataArray = new Array()
           BoardManager.GenerateCards()
           BoardManager.GenerateStock()
           BoardManager.GenerateTableu()
-          BoardManager.actuallyGenerateSnapshot()
           BoardManager.sortImmediately()
           BoardManager.initialTween()
           GameUI.reinitData()
@@ -1129,7 +962,6 @@
             }
           }
           Card.items.sort()
-          Card.stock.sort()
           GameUI.topLayer.sort()
         }
 
@@ -1145,52 +977,13 @@
           return true
         }
 
-        BoardManager.generateBoardSnapshot = function () {
-          SimpleGame.myGame.time.events.add(100, function () {
-            BoardManager.actuallyGenerateSnapshot()
-          })
-        }
-
-        BoardManager.actuallyGenerateSnapshot = function () {
-          if (CardUtil.getCompletedStack()) {
-            return
-          }
-
-          if (!BoardData.boardDataArray) {
-            BoardData.boardDataArray = new Array()
-          }
-
-          var bData = new BoardData()
-          var i = Card.cardArray.length
-          while (i-- > 0) {
-            bData.addToBdata(Card.cardArray[i])
-          }
-
-          if (BoardData.boardDataArray.length >= 2) {
-            if (
-              BoardManager.isBdataChanged(
-                bData,
-                BoardData.boardDataArray[BoardData.boardDataArray.length - 1]
-              )
-            ) {
-              BoardData.boardDataArray.push(bData)
-            }
-          } else {
-            BoardData.boardDataArray.push(bData)
-          }
-        }
-
-        BoardManager.isBdataChanged = function (bData, boardData) {
-          return BoardData.isBdataChanged(bData, boardData)
-        }
-
         BoardManager.GenerateCards = function () {
           Card.cardArray = new Array()
           var i = CardUtil.NUM_SUITS
           while (i-- > 0) {
             var j = CardUtil.NUM_CARDS_PER_SUIT
             while (j-- > 0) {
-              new Card(i % CardUtil.NUM_SUIT_COLORS, j, i)
+              new Card(i % CardUtil.NUM_SUIT_COLORS, j)
             }
           }
           Phaser.ArrayUtils.shuffle(Card.cardArray)
@@ -1249,7 +1042,7 @@
       })()
 
       var Card = (function () {
-        function Card(suitIdx, cardIdx, deckIdx) {
+        function Card(suitIdx, cardIdx) {
           this.initTweenFlag = false
           this.selectedFlag = false
           this.turned = false
@@ -1261,7 +1054,6 @@
           this.markForKill = false
           this.suitIdx = suitIdx
           this.cardIdx = cardIdx
-          this.deckIdx = deckIdx
           this.cardImgFront = SimpleGame.myGame.make.sprite(
             -500,
             -500,
@@ -1709,7 +1501,6 @@
 
           CardUtil.returnUnplacedTabCards()
           CardUtil.tryToPlaceCardsOnFoundation()
-          BoardManager.generateBoardSnapshot()
           BoardManager.sort()
           BoardManager.sortImmediately()
         }
@@ -1994,7 +1785,6 @@
 
         Card.Init = function () {
           Card.cardArray = new Array()
-          Card.stock = SimpleGame.myGame.add.group()
           Card.items = SimpleGame.myGame.add.group()
         }
 
@@ -2151,7 +1941,6 @@
 
             CardUtil.lowerCardsAboveStack(c)
             CardUtil.uncoverTableu(c)
-            BoardManager.generateBoardSnapshot()
             BoardManager.sort()
             CardUtil.tryToPlaceCardsOnFoundation()
           })
@@ -2302,11 +2091,6 @@
             }
           }
 
-          SimpleGame.myGame.time.events.add(
-            1000,
-            BoardManager.generateBoardSnapshot,
-            this
-          )
           CardUtil.getMaxTableuPosition(0)
           Card.disableSelect = true
           SimpleGame.myGame.time.events.add(450, function () {
@@ -2972,8 +2756,6 @@
 
       var ButtonTextOnly = (function () {
         function ButtonTextOnly(parent, x, y, width, height, text, onClickFunction) {
-          this.disabled = false
-          this.isVisible = true
           this.parent = parent
           this.text = text
           this.x = x
@@ -3009,22 +2791,11 @@
         }
 
         ButtonTextOnly.prototype.executeOnClickFunction = function () {
-          if (this.disabled) {
-            return
-          }
-          if (!this.isVisible) {
-            return
-          }
-
           this.onClickFunction()
           SimpleGame.myGame.input.reset()
         }
 
         ButtonTextOnly.prototype.addUnderline = function () {
-          if (this.disabled) {
-            return
-          }
-
           if (SimpleGame.myGame.device.touch) {
             return
           }
@@ -3049,7 +2820,6 @@
           onClickFunction
         ) {
           this.onClickExecuted = false
-          this.skipMouseOver = false
           this.parent = parent
           this.x = x
           this.y = y
@@ -3078,11 +2848,6 @@
         }
 
         ButtonWithOverState.prototype.update = function () {
-          if (this.imgNormal.input) {
-            if (this.skipMouseOver) {
-              this.imgOver.visible = false
-            }
-          }
           if (!this.imgOver.parent) {
             SimpleGame.myGame.time.events.remove(this.loopEvent)
           }
@@ -3094,10 +2859,6 @@
         }
 
         ButtonWithOverState.prototype.onButtonOver = function () {
-          if (this.skipMouseOver) {
-            return
-          }
-
           this.imgOver.visible = true
           this.imgNormal.alpha = 0.00001
         }
