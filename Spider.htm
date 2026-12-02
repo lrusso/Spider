@@ -2891,6 +2891,8 @@
             showXBut = false
           }
 
+          var firstChild = GameUI.promptLayer.children.length
+
           SimpleGame.myGame.renderer.renderSession.roundPixels = true
 
           this.blackbg = SimpleGame.myGame.make.graphics(0, 0)
@@ -2999,8 +3001,15 @@
               199,
               function () {
                 showRestartGame = true
-                GameUI.promptLayer.removeAll(true)
-                if (BoardManager.checkForGameOver()) {
+                GameUI.promptLayer.removeBetween(
+                  firstChild,
+                  GameUI.promptLayer.children.length - 1,
+                  true
+                )
+                if (
+                  BoardManager.checkForGameOver() &&
+                  GameUI.promptLayer.children.length === 0
+                ) {
                   new GameWonPrompt2()
                 }
               }
