@@ -2965,6 +2965,10 @@
           this.blackbg.endFill()
           this.blackbg.alpha = 0.000001
           this.blackbg.inputEnabled = true
+
+          // a new object is not yet in the drawing order, and phaser would take
+          // it as being over the buttons until the next update
+          this.blackbg.renderOrderID = 999999
           GameUI.promptLayer.add(this.blackbg)
 
           this.menuBG = SimpleGame.myGame.add.sprite(0, 0, "prompt_rest")
@@ -3038,6 +3042,10 @@
           this.blackbg.alpha = 0.00001
           this.blackbg.inputEnabled = true
 
+          // a new object is not yet in the drawing order, and phaser would take
+          // it as being over the buttons until the next update
+          this.blackbg.renderOrderID = 999999
+
           GameUI.promptLayer.add(this.blackbg)
 
           new GameWonAnim(GameUI.promptLayer, 440, 300)
@@ -3063,6 +3071,10 @@
           this.blackbg.endFill()
           this.blackbg.alpha = 0.000001
           this.blackbg.inputEnabled = true
+
+          // a new object is not yet in the drawing order, and phaser would take
+          // it as being over the buttons until the next update
+          this.blackbg.renderOrderID = 999999
           GameUI.promptLayer.add(this.blackbg)
 
           this.menuBG = SimpleGame.myGame.add.sprite(0, 0, "prompt_difficulty")
