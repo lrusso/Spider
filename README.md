@@ -8,15 +8,15 @@ Spider Solitaire game developed in JavaScript.
 
 https://lrusso.github.io/Spider/Spider.htm
 
-## Differences with the original project:
+## Differences from the original project:
 
-- Bug fixes.
-- Fixed bitmaps.
-- Restart button.
-- Fullscreen layout.
-- Unused code removed.
-- Compatible with mobile devices.
-- Available in English and Spanish.
+- Fixed bugs.
+- Fixed broken bitmaps.
+- Added a restart button.
+- Improved the layout.
+- Removed unused code.
+- Added mobile support.
+- Added English and Spanish support.
 
 ## Based on the work of:
 
