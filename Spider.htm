@@ -479,6 +479,18 @@
           document.addEventListener("contextmenu", function (event) {
             return event.preventDefault()
           })
+
+          // the canvas gets no mouse moves once the mouse is out of it, so they
+          // are taken from the window to keep moving the dragged cards
+          window.addEventListener("mousemove", function (event) {
+            if (
+              event.target !== SimpleGame.myGame.canvas &&
+              CardUtil.checkIfSelectedCardExists()
+            ) {
+              event.identifier = 0
+              SimpleGame.myGame.input.mousePointer.move(event)
+            }
+          })
         }
 
         SimpleGame.onPointerDown = function () {
@@ -1602,9 +1614,33 @@
             this.cardImgFront.y =
               SimpleGame.myGame.input.activePointer.y - this.dragDeltaY
 
+            // the dragged cards can't leave the canvas
+            var img = this.cardImgFront
+            var marginLeft = img.width * img.anchor.x
+            var marginTop = img.height * img.anchor.y
+            var marginRight = img.width - marginLeft
+            var marginBottom = img.height - marginTop
+
+            // the cards dragged along hang below the selected one
             var i = Card.cardArray.length
             while (i-- > 0) {
               var c = Card.cardArray[i]
+              if (
+                c.myState === Card.STATE_DRAGGED &&
+                img.height - marginTop - c.draggedDeltaY > marginBottom
+              ) {
+                marginBottom = img.height - marginTop - c.draggedDeltaY
+              }
+            }
+
+            img.x = Math.min(img.x, SimpleGame.myGame.width - marginRight)
+            img.x = Math.max(img.x, marginLeft)
+            img.y = Math.min(img.y, SimpleGame.myGame.height - marginBottom)
+            img.y = Math.max(img.y, marginTop)
+
+            i = Card.cardArray.length
+            while (i-- > 0) {
+              c = Card.cardArray[i]
               if (c.myState === Card.STATE_DRAGGED) {
                 c.update()
               }
