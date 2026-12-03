@@ -1621,6 +1621,11 @@
             var marginRight = img.width - marginLeft
             var marginBottom = img.height - marginTop
 
+            // the position is rounded down later, so these two are rounded up to
+            // keep the whole card inside: a card cut by the edge looks blurry
+            marginLeft = Math.ceil(marginLeft)
+            marginTop = Math.ceil(marginTop)
+
             // the cards dragged along hang below the selected one
             var i = Card.cardArray.length
             while (i-- > 0) {
