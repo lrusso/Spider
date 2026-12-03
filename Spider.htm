@@ -1835,8 +1835,9 @@
         Card.prototype.updateDragged = function () {
           var c = CardUtil.getSelectedCard()
           if (c) {
-            this.cardImgFront.x = Math.round(c.cardImgFront.x - this.draggedDeltaX)
-            this.cardImgFront.y = Math.round(c.cardImgFront.y - this.draggedDeltaY)
+            // rounded down like the selected card, so they all stay aligned
+            this.cardImgFront.x = Math.floor(c.cardImgFront.x - this.draggedDeltaX)
+            this.cardImgFront.y = Math.floor(c.cardImgFront.y - this.draggedDeltaY)
           }
         }
 
