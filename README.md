@@ -13,6 +13,7 @@ https://lrusso.github.io/Spider/Spider.htm
 - Fixed bugs.
 - Fixed broken bitmaps.
 - Added a restart button.
+- Added a sound toggle (on/off).
 - Improved the layout.
 - Removed unused code.
 - Added mobile support.
