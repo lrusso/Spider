@@ -1276,6 +1276,9 @@
         }
 
         BoardManager.InitializeBoard = function () {
+          // a new game can start while a completed suit is still leaving
+          CardUtil.removingTableuIdx = -1
+
           BoardManager.HintReset()
           BoardManager.removeAllCards()
           BoardManager.GenerateCards()
@@ -1829,6 +1832,7 @@
               } else {
                 GameUI.addToScore(100)
                 cardsAreMoving = false
+                CardUtil.removingTableuIdx = -1
                 CardUtil.uncoverTableu(this)
                 BoardManager.sort()
                 CardUtil.tryToPlaceCardsOnFoundation()
@@ -2036,6 +2040,13 @@
           var deltaReducer = 0.961
 
           var maxIdx = CardUtil.getMaxTableuPosition(this.tableuIdx)
+
+          // as in the original, the column keeps its spacing while a completed
+          // suit leaves it, and takes the new one when the last card is gone
+          if (this.tableuIdx === CardUtil.removingTableuIdx) {
+            maxIdx = CardUtil.removingMaxIdx
+          }
+
           if (maxIdx > 14) {
             var delta = maxIdx - 14
             if (firstTurnedCardIdx <= this.tableuPosition) {
@@ -2348,6 +2359,8 @@
 
           BoardManager.HintReset()
           cardsAreMoving = true
+          CardUtil.removingTableuIdx = stack[0].tableuIdx
+          CardUtil.removingMaxIdx = CardUtil.getMaxTableuPosition(stack[0].tableuIdx)
 
           var freeFoundPos = CardUtil.getFreeFoundationIdx()
 
@@ -2976,6 +2989,8 @@
         CardUtil.NUM_CARDS_PER_SUIT = 13
         CardUtil.NUM_SUITS = 8
         CardUtil.NUM_SUIT_COLORS = 1
+        CardUtil.removingTableuIdx = -1
+        CardUtil.removingMaxIdx = 0
         CardUtil.CARD_IDX_02 = 0
         CardUtil.CARD_IDX_Q = 10
         CardUtil.CARD_IDX_K = 11
