@@ -768,8 +768,8 @@
 
       // same win animation as the original windows spider (spider.exe): two
       // fireworks of 100 particles each rise from the bottom for one second, meet in
-      // the middle and explode; each one is launched again when all its particles
-      // have faded
+      // the middle and explode; both are launched again, together, when all their
+      // particles have faded
       var Fireworks = (function () {
         function Fireworks(context, width, height, seed, time) {
           this.context = context
@@ -912,10 +912,6 @@
               this.drawParticle(fw.particles[i])
             }
           }
-
-          if (fw.dead === Fireworks.NUM_PARTICLES) {
-            this.startLaunch(fw, time)
-          }
         }
 
         Fireworks.prototype.drawParticle = function (p) {
@@ -1013,9 +1009,22 @@
         Fireworks.prototype.update = function (time) {
           this.context.clearRect(0, 0, this.width, this.height)
 
-          for (var i = 0; i < this.fireworks.length; i++) {
+          var allDead = true
+          var i
+
+          for (i = 0; i < this.fireworks.length; i++) {
             this.updateFirework(this.fireworks[i], time)
             this.drawFirework(this.fireworks[i], time)
+            if (this.fireworks[i].dead !== Fireworks.NUM_PARTICLES) {
+              allDead = false
+            }
+          }
+
+          // launching them together so the two rockets always meet
+          if (allDead) {
+            for (i = 0; i < this.fireworks.length; i++) {
+              this.startLaunch(this.fireworks[i], time)
+            }
           }
         }
 
@@ -1073,7 +1082,8 @@
           parent.add(this.text)
 
           // the fireworks, drawn over the text
-          this.startTime = SimpleGame.myGame.time.now
+          this.lastTime = SimpleGame.myGame.time.now
+          this.time = 0
           this.bitmap = SimpleGame.myGame.make.bitmapData(
             SimpleGame.myGame.width,
             SimpleGame.myGame.height
@@ -1095,12 +1105,23 @@
             return
           }
 
-          var time = Math.floor(SimpleGame.myGame.time.now - this.startTime)
+          // the clock of the animation never jumps, so that a rocket is always seen
+          // reaching the middle before its explosion
+          var now = SimpleGame.myGame.time.now
+          this.time += Math.min(
+            Math.max(now - this.lastTime, 0),
+            GameWonAnim.MAX_STEP
+          )
+          this.lastTime = now
+
+          var time = Math.floor(this.time)
 
           this.text.tint = Fireworks.getTextColor(time)
           this.fireworks.update(time)
           this.bitmap.dirty = true
         }
+
+        GameWonAnim.MAX_STEP = 50
         return GameWonAnim
       })()
 
